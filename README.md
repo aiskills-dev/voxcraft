@@ -36,6 +36,26 @@ Ferramentas que fazem algo parecido são de linha de comando e difíceis de inst
 - **Geração em etapas** — progresso visível enquanto o MP3 é produzido
 - Destaque do trecho que está sendo lido, revisão linha a linha, MP3 com vozes neurais pt-BR
 
+## Como se compara às alternativas
+
+Uma comparação honesta, para você escolher a ferramenta certa:
+
+| | voxfic | Plataformas comerciais de audiolivro com IA | TTS simples (uma voz) |
+|---|---|---|---|
+| Preço | Grátis, sempre | Assinatura e/ou paywall por capítulo | Grátis ou barato |
+| Código aberto | Sim (MIT) | Não | Varia |
+| Uma voz por personagem | Sim, com revisão do elenco | Sim | Não |
+| Roda local, texto não sai da máquina | Sim (modo servidor) | Não | Varia |
+| Karaokê palavra a palavra | Sim | Raro | Não |
+| Catálogo pronto de audiolivros | Não (você gera os seus) | Sim | Não |
+| Vozes com clonagem/estúdio profissional | Não (usa vozes neurais do edge-tts) | Sim | Não |
+
+Se você quer ouvir um catálogo pronto com produção de estúdio, uma plataforma comercial resolve melhor. Se você quer transformar o **seu** texto ou fanfic em audiolivro de graça, com controle total e sem depender de assinatura, o voxfic foi feito para isso. A [Audora](https://audora.art) foi a inspiração de UX para várias dessas telas — o voxfic é um projeto independente, sem afiliação, com código e arte próprios.
+
+## Palavras-chave
+
+Para quem chega pela busca: o voxfic é um **gerador de audiolivros open source** (open-source audiobook generator/maker) com **várias vozes** (multi-voice text-to-speech, TTS), feito para **fanfics** e livros em texto. Usa **edge-tts** (vozes neurais da Microsoft), roda no **navegador** ou em **Flask/Python**, suporta **português do Brasil**, inglês, espanhol e mais 7 idiomas, e é uma **alternativa gratuita e de código aberto** às plataformas pagas de audiolivro com IA.
+
 ## Como usar
 
 ### Modo 1 — só o navegador (zero instalação)
