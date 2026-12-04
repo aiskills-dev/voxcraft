@@ -1,4 +1,4 @@
-"""Backend opcional do voxfic: gera MP3 do audiobook com vozes neurais.
+"""Backend opcional do voxcraft: gera MP3 do audiobook com vozes neurais.
 
 Rode com:  python server.py   (depois abra http://localhost:8000)
 
@@ -137,7 +137,7 @@ def api_fetch():
     url = (request.json or {}).get("url", "").strip()
     if not re.match(r"^https?://", url):
         return jsonify({"error": "URL invalida"}), 400
-    req = urllib.request.Request(url, headers={"User-Agent": "voxfic/0.1"})
+    req = urllib.request.Request(url, headers={"User-Agent": "voxcraft/0.1"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             raw = r.read(2_000_000)
@@ -172,7 +172,7 @@ def api_audiobook():
                           flags=re.IGNORECASE)
         return text
 
-    tmp = tempfile.mkdtemp(prefix="voxfic-")
+    tmp = tempfile.mkdtemp(prefix="voxcraft-")
     parts = []
     try:
         silence = None
