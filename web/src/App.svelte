@@ -23,7 +23,7 @@
 <header class="topo">
   <div class="marca"><span class="vox">vox</span><span class="craft">craft</span></div>
   <div class="dir">
-    <a href="https://github.com/marlon-agents/voxcraft">código no GitHub</a>
+    <a href="https://github.com/aiskills-dev/voxcraft">código no GitHub</a>
     <button class="sec" onclick={alternar}>{tema === 'papel' ? 'Modo noite' : 'Modo papel'}</button>
   </div>
 </header>
