@@ -5,8 +5,8 @@ Obrigado por querer contribuir! O voxcraft é um projeto pequeno e amigável —
 ## Como rodar localmente
 
 ```bash
-pip install -r requirements.txt   # flask, edge-tts, requests
-python server.py                  # abre em http://localhost:8000
+pip install -r server/requirements.txt   # flask, edge-tts, requests
+python server/server.py                  # abre em http://localhost:8000
 ```
 
 Também funciona sem servidor: abra o `index.html` direto no navegador (modo só-navegador, sem geração de MP3).
