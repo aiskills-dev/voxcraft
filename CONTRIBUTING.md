@@ -1,6 +1,6 @@
-# Contribuindo com o voxfic
+# Contribuindo com o voxcraft
 
-Obrigado por querer contribuir! O voxfic é um projeto pequeno e amigável — toda ajuda é bem-vinda: correções, novas vozes, idiomas, ideias de UX, relatórios de bug.
+Obrigado por querer contribuir! O voxcraft é um projeto pequeno e amigável — toda ajuda é bem-vinda: correções, novas vozes, idiomas, ideias de UX, relatórios de bug.
 
 ## Como rodar localmente
 
