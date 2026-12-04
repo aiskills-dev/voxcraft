@@ -1,6 +1,6 @@
 """Identificacao de quem fala cada trecho de um texto (PT-BR e EN).
 
-Codigo original do projeto voxfic. Nenhuma parte foi copiada de outros
+Codigo original do projeto voxcraft. Nenhuma parte foi copiada de outros
 repositorios: e uma implementacao de regras classicas de atribuicao de fala
 (aspas, travessao e verbos dicendi) escrita do zero.
 
