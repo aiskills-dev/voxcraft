@@ -9,7 +9,7 @@
     <p class="sub">O voxcraft separa narrador e personagens, você corrige quem diz cada linha, e o texto é lido em voz alta com a palavra marcada na página. O MP3 sai pelo servidor local.</p>
     <div class="acoes">
       <button onclick={aoOuvir}>Ouvir uma amostra</button>
-      <a class="botao-sec" href="https://github.com/marlon-agents/voxcraft#como-usar">Usar meu texto</a>
+      <a class="botao-sec" href="https://github.com/aiskills-dev/voxcraft#como-usar">Usar meu texto</a>
     </div>
     <p class="hint">Código aberto, licença MIT. Sem cadastro.</p>
   </div>

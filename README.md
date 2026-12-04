@@ -4,7 +4,7 @@ Leitor de roteiros em voz alta. Você cola um capítulo, o programa separa narra
 
 ![tela do voxcraft](screenshot.png)
 
-Site: https://marlon-agents.github.io/voxcraft/
+Site: https://aiskills-dev.github.io/voxcraft/
 
 ## Para que serve
 
