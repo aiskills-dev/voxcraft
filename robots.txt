@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://marlon-agents.github.io/voxcraft/sitemap.xml
+Sitemap: https://aiskills-dev.github.io/voxcraft/sitemap.xml
