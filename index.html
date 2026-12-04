@@ -1094,7 +1094,7 @@ function setTema(papel){
   try{ localStorage.setItem("voxcraft-tema", papel ? "papel" : "noite"); }catch(e){}
 }
 temaBtn.onclick = () => setTema(document.body.classList.contains("noite"));
-try{ setTema(["noite","escuro"].indexOf(localStorage.getItem("voxcraft-tema")) < 0); }catch(e){}
+try{ setTema(localStorage.getItem("voxcraft-tema") !== "noite"); }catch(e){}
 
 /* ---------- v4: efeitos sonoros e musica (WebAudio, sem assets) ---------- */
 const FX_NOMES = {trovao: "Trovão", chuva: "Chuva", vento: "Vento", mar: "Mar",
