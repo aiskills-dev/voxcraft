@@ -1,6 +1,6 @@
 # Contribuindo com o voxcraft
 
-Obrigado por querer contribuir! O voxcraft é um projeto pequeno e amigável — toda ajuda é bem-vinda: correções, novas vozes, idiomas, ideias de UX, relatórios de bug.
+O voxcraft é um projeto pequeno, mantido por uma pessoa. Ajuda útil: correções, idiomas novos, textos em que o parser erra o falante, relatos de bug.
 
 ## Como rodar localmente
 
@@ -22,7 +22,7 @@ Também funciona sem servidor: abra o `index.html` direto no navegador (modo só
 
 - Código simples, sem dependências pesadas: o projeto roda em qualquer máquina.
 - Nada de assets, textos ou marcas de terceiros: arte e código sempre originais.
-- Seja gentil nos comentários e revisões. Sem código de conduta formal, mas vale o bom senso.
+- Comentários e revisões educados. Não há código de conduta formal.
 
 ## Estrutura
 
