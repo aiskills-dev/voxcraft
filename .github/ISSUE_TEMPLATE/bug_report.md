@@ -1,5 +1,5 @@
 ---
-name: 🐛 Relatar um bug
+name: Relatar um bug
 about: Algo não funcionou como esperado
 title: "[Bug] "
 labels: bug
