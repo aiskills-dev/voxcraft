@@ -1,0 +1,188 @@
+"""Backend opcional do voxfic: gera MP3 do audiobook com vozes neurais.
+
+Rode com:  python server.py   (depois abra http://localhost:8000)
+
+Dependencias: flask (API), edge-tts (vozes neurais, usado como ferramenta
+externa via linha de comando) e ffmpeg (juntar os trechos em um MP3 so).
+"""
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.request
+from html.parser import HTMLParser
+
+from flask import Flask, jsonify, request, send_file, send_from_directory
+
+from parser import parse_text, characters
+
+app = Flask(__name__, static_folder=".", static_url_path="")
+
+
+def _edge_cmd():
+    """Localiza o CLI do edge-tts (PATH, ~/.local/bin ou python -m)."""
+    import os
+    import sys
+    found = shutil.which("edge-tts")
+    if found:
+        return [found]
+    local = os.path.expanduser("~/.local/bin/edge-tts")
+    if os.path.exists(local):
+        return [local]
+    return [sys.executable, "-m", "edge_tts"]
+
+
+def _edge_available():
+    try:
+        r = subprocess.run(_edge_cmd() + ["--help"],
+                           capture_output=True, timeout=15)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+# Vozes neurais com PT-BR (lista curada; `edge-tts --list-voices` mostra todas).
+EDGE_VOICES = {
+    "pt-BR": [
+        "pt-BR-AntonioNeural", "pt-BR-FranciscaNeural", "pt-BR-ThalitaNeural",
+        "pt-BR-DonatoNeural", "pt-BR-ElzaNeural", "pt-BR-FabioNeural",
+        "pt-BR-GiovannaNeural", "pt-BR-HumbertoNeural", "pt-BR-JulioNeural",
+        "pt-BR-LeilaNeural", "pt-BR-ManuelaNeural", "pt-BR-NicolauNeural",
+        "pt-BR-ValerioNeural", "pt-BR-YaraNeural", "pt-BR-BrendaNeural",
+        "pt-BR-LeticiaNeural", "pt-BR-MacerioNeural", "pt-BR-ThalitaMultilingualNeural",
+    ],
+    "pt-PT": ["pt-PT-DuarteNeural", "pt-PT-RaquelNeural", "pt-PT-FernandaNeural"],
+    "en-US": ["en-US-GuyNeural", "en-US-AriaNeural", "en-US-ChristopherNeural",
+              "en-US-JennyNeural", "en-US-EricNeural", "en-US-MichelleNeural"],
+}
+
+
+class _TextExtractor(HTMLParser):
+    """Extrai texto visivel de HTML simples (paginas de fanfic/livro)."""
+    SKIP = {"script", "style", "noscript", "head", "nav", "footer"}
+
+    def __init__(self):
+        super().__init__()
+        self.parts, self._skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self._skip += 1
+        if tag in ("p", "br", "div", "li", "h1", "h2", "h3", "h4"):
+            self.parts.append("\n\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.parts.append(data)
+
+    def text(self):
+        raw = "".join(self.parts)
+        return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+", " ", raw)).strip()
+
+
+@app.get("/")
+def index():
+    return send_from_directory(".", "index.html")
+
+
+@app.get("/api/health")
+def health():
+    return jsonify({
+        "ok": True,
+        "edge_tts": _edge_available(),
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+    })
+
+
+@app.post("/api/parse")
+def api_parse():
+    text = (request.json or {}).get("text", "")[:500_000]
+    segs = parse_text(text)
+    return jsonify({"segments": segs, "characters": characters(segs)})
+
+
+@app.get("/api/voices")
+def api_voices():
+    return jsonify(EDGE_VOICES)
+
+
+@app.post("/api/fetch")
+def api_fetch():
+    url = (request.json or {}).get("url", "").strip()
+    if not re.match(r"^https?://", url):
+        return jsonify({"error": "URL invalida"}), 400
+    req = urllib.request.Request(url, headers={"User-Agent": "voxfic/0.1"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            raw = r.read(2_000_000)
+    except Exception as e:
+        return jsonify({"error": f"Nao consegui abrir a URL: {e}"}), 502
+    ct = r.headers.get_content_charset() or "utf-8"
+    html = raw.decode(ct, errors="replace")
+    if "<html" in html.lower():
+        p = _TextExtractor()
+        p.feed(html)
+        text = p.text()
+    else:
+        text = html
+    return jsonify({"text": text[:400_000]})
+
+
+@app.post("/api/audiobook")
+def api_audiobook():
+    data = request.json or {}
+    segments = data.get("segments", [])[:3000]
+    voices = data.get("voices", {})
+    if not segments:
+        return jsonify({"error": "sem segmentos"}), 400
+    if not _edge_available():
+        return jsonify({"error": "edge-tts nao instalado (pip install edge-tts)"}), 500
+
+    tmp = tempfile.mkdtemp(prefix="voxfic-")
+    parts = []
+    try:
+        for i, seg in enumerate(segments):
+            text = (seg.get("text") or "").strip()
+            if not text:
+                continue
+            voice = voices.get(seg.get("speaker"), voices.get("Narrador",
+                                  "pt-BR-ThalitaNeural"))
+            out = f"{tmp}/part_{i:05d}.mp3"
+            cmd = _edge_cmd() + ["--voice", voice, "--text", text,
+                   "--write-media", out]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                return jsonify({"error": f"edge-tts falhou no trecho {i}: "
+                                f"{r.stderr[-300:]}"}), 502
+            parts.append(out)
+
+        if not parts:
+            return jsonify({"error": "nada para sintetizar"}), 400
+
+        final = f"{tmp}/audiobook.mp3"
+        if shutil.which("ffmpeg") and len(parts) > 1:
+            lst = f"{tmp}/list.txt"
+            with open(lst, "w") as f:
+                f.write("".join(f"file '{p}'\n" for p in parts))
+            r = subprocess.run(
+                ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", lst,
+                 "-c:a", "libmp3lame", "-q:a", "4", final],
+                capture_output=True, text=True, timeout=600)
+            if r.returncode != 0:
+                return jsonify({"error": f"ffmpeg falhou: {r.stderr[-300:]}"}), 500
+        else:
+            shutil.copy(parts[0], final)
+
+        return send_file(final, mimetype="audio/mpeg",
+                         as_attachment=True, download_name="audiobook.mp3")
+    except Exception as e:  # limpa o temp em erro inesperado
+        shutil.rmtree(tmp, ignore_errors=True)
+        return jsonify({"error": str(e)}), 500
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8000, threaded=True)
