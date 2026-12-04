@@ -1,5 +1,5 @@
 ---
-name: 💡 Sugerir uma ideia
+name: Sugerir uma ideia
 about: Nova funcionalidade ou melhoria
 title: "[Ideia] "
 labels: enhancement
