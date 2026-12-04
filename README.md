@@ -25,6 +25,15 @@ Ferramentas que fazem algo parecido são de linha de comando e difíceis de inst
 - **Entrada em abas** — colar texto, arquivo ou link
 - **Títulos serifados** (Lora) e **modo papel** opcional (tema escuro é o padrão)
 - **Livro aberto** — página dupla estilo livro (capa gerada + texto), com **karaoke**: a palavra falada fica destacada durante a leitura
+- **Capítulos** — detecta "Capítulo 1", "Chapter 2" etc. e navega por eles
+- **Estante local** — os livros gerados ficam salvos no navegador (sem conta), para continuar de onde parou
+- **Pronúncias** — dicionário palavra → como soa, aplicado no navegador e no MP3
+- **Emoção por trecho** — neutra, alegre, triste, furiosa, sussurrada ou tensa, ajustando ritmo e tom
+- **Efeitos sonoros** — trovão, chuva, vento, mar, batida, sino e passos, sintetizados na hora com WebAudio (sem arquivos externos); no MP3 entram como pausa
+- **Seu mix** — volumes independentes de vozes, efeitos e música ambiente (gerada por WebAudio), mais velocidade de 0,75× a 2×
+- **Um narrador ou elenco** — alterne entre uma voz para tudo ou uma por personagem
+- **10 idiomas de vozes** — pt-BR, pt-PT, en-US, en-GB, es-ES, es-MX, fr, de, it e ja (vozes listadas ao vivo pelo edge-tts)
+- **Geração em etapas** — progresso visível enquanto o MP3 é produzido
 - Destaque do trecho que está sendo lido, revisão linha a linha, MP3 com vozes neurais pt-BR
 
 ## Como usar
@@ -42,6 +51,10 @@ python server.py
 ```
 
 Abra http://localhost:8000 — além do modo navegador, aparece o botão **Gerar MP3**, que cria o audiolivro completo com vozes neurais de pt-BR (Thalita, Antônio, Francisca…) e o campo para **buscar um link** de fanfic/livro.
+
+## Referência de produto
+
+O voxfic é inspirado (só em UX e estrutura, sem copiar texto, arte, marca ou código) por produtos comerciais de audiolivros com IA. A análise pública que orientou o design está em [docs/audora/](docs/audora/).
 
 ## Como funciona
 
