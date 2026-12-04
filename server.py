@@ -43,14 +43,8 @@ def _edge_available():
 
 # Vozes neurais com PT-BR (lista curada; `edge-tts --list-voices` mostra todas).
 EDGE_VOICES = {
-    "pt-BR": [
-        "pt-BR-AntonioNeural", "pt-BR-FranciscaNeural", "pt-BR-ThalitaNeural",
-        "pt-BR-DonatoNeural", "pt-BR-ElzaNeural", "pt-BR-FabioNeural",
-        "pt-BR-GiovannaNeural", "pt-BR-HumbertoNeural", "pt-BR-JulioNeural",
-        "pt-BR-LeilaNeural", "pt-BR-ManuelaNeural", "pt-BR-NicolauNeural",
-        "pt-BR-ValerioNeural", "pt-BR-YaraNeural", "pt-BR-BrendaNeural",
-        "pt-BR-LeticiaNeural", "pt-BR-MacerioNeural", "pt-BR-ThalitaMultilingualNeural",
-    ],
+    "pt-BR": ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural",
+              "pt-BR-ThalitaMultilingualNeural"],
     "pt-PT": ["pt-PT-DuarteNeural", "pt-PT-RaquelNeural", "pt-PT-FernandaNeural"],
     "en-US": ["en-US-GuyNeural", "en-US-AriaNeural", "en-US-ChristopherNeural",
               "en-US-JennyNeural", "en-US-EricNeural", "en-US-MichelleNeural"],
@@ -105,9 +99,37 @@ def api_parse():
     return jsonify({"segments": segs, "characters": characters(segs)})
 
 
+_voices_cache = {}
+
+
+def _list_edge_voices(lang):
+    """Lista vozes do edge-tts para um idioma (com cache), com reserva estatica."""
+    if lang in _voices_cache:
+        return _voices_cache[lang]
+    out = []
+    try:
+        r = subprocess.run(_edge_cmd() + ["--list-voices"],
+                           capture_output=True, text=True, timeout=30)
+        for line in r.stdout.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].startswith(lang + "-"):
+                out.append({"name": parts[0], "gender": parts[1]})
+    except Exception:
+        pass
+    if not out:  # reserva: lista estatica curada
+        out = [{"name": n, "gender": "Female" if any(
+            k in n for k in ("Thalita", "Francisca", "Elza", "Giovanna",
+                             "Leila", "Manuela", "Yara", "Brenda", "Leticia",
+                             "Raquel", "Fernanda", "Aria", "Jenny", "Michelle"))
+            else "Male"} for n in EDGE_VOICES.get(lang, [])]
+    _voices_cache[lang] = out
+    return out
+
+
 @app.get("/api/voices")
 def api_voices():
-    return jsonify(EDGE_VOICES)
+    lang = request.args.get("lang", "pt-BR")
+    return jsonify({"lang": lang, "voices": _list_edge_voices(lang)})
 
 
 @app.post("/api/fetch")
@@ -142,18 +164,54 @@ def api_audiobook():
     if not _edge_available():
         return jsonify({"error": "edge-tts nao instalado (pip install edge-tts)"}), 500
 
+    pronunciations = data.get("pronunciations", {})
+
+    def _apply_pron(text):
+        for word, say in pronunciations.items():
+            text = re.sub(r"\b" + re.escape(word) + r"\b", say, text,
+                          flags=re.IGNORECASE)
+        return text
+
     tmp = tempfile.mkdtemp(prefix="voxfic-")
     parts = []
     try:
+        silence = None
         for i, seg in enumerate(segments):
+            if seg.get("fx"):
+                # Efeito sonoro: no MP3 entra uma pausa curta no lugar.
+                if shutil.which("ffmpeg"):
+                    if silence is None:
+                        silence = f"{tmp}/silence.mp3"
+                        subprocess.run(
+                            ["ffmpeg", "-y", "-f", "lavfi", "-i",
+                             "anullsrc=r=44100:cl=mono", "-t", "1.4",
+                             "-q:a", "4", silence],
+                            capture_output=True, timeout=60)
+                    parts.append(silence)
+                continue
             text = (seg.get("text") or "").strip()
             if not text:
                 continue
-            voice = voices.get(seg.get("speaker"), voices.get("Narrador",
-                                  "pt-BR-ThalitaNeural"))
+            text = _apply_pron(text)
+            v = voices.get(seg.get("speaker"),
+                           voices.get("Narrador", "pt-BR-FranciscaNeural"))
+            # Aceita "voz" (string) ou {"voice", "rate" (-40..40), "pitch" (-30..30)}
+            if isinstance(v, dict):
+                voice = v.get("voice", "pt-BR-FranciscaNeural")
+                rate = max(-40, min(40, int(v.get("rate", 0) or 0)))
+                pitch = max(-30, min(30, int(v.get("pitch", 0) or 0)))
+            else:
+                voice, rate, pitch = v, 0, 0
+            # Emocao do trecho: deslocamentos somados aos do personagem.
+            rate = max(-40, min(40, rate + int(seg.get("drate", 0) or 0)))
+            pitch = max(-30, min(30, pitch + int(seg.get("dpitch", 0) or 0)))
             out = f"{tmp}/part_{i:05d}.mp3"
-            cmd = _edge_cmd() + ["--voice", voice, "--text", text,
-                   "--write-media", out]
+            cmd = _edge_cmd() + ["--voice", voice]
+            if rate:
+                cmd += [f"--rate={'+' if rate > 0 else ''}{rate}%"]
+            if pitch:
+                cmd += [f"--pitch={'+' if pitch > 0 else ''}{pitch}Hz"]
+            cmd += ["--text", text, "--write-media", out]
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
             if r.returncode != 0:
                 return jsonify({"error": f"edge-tts falhou no trecho {i}: "
