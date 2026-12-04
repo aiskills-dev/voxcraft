@@ -3,26 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<title>voxcraft — transforme livros e fanfics em audiolivros com uma voz por personagem</title>
-<meta name="description" content="voxcraft é um gerador de audiolivros open source: cole um texto, fanfic ou link e ele cria um audiolivro com uma voz para cada personagem, karaokê palavra a palavra e MP3 com vozes neurais. Grátis, sem cadastro, em português e mais 9 idiomas.">
+<title>voxcraft — audiolivro com uma voz por personagem, em código aberto</title>
+<meta name="description" content="Programa de código aberto que lê um capítulo, separa narrador e personagens, deixa você corrigir quem fala cada linha e gera o áudio com uma voz por personagem. Funciona no navegador; o MP3 com vozes neurais sai de um servidor local.">
 <meta name="keywords" content="audiolivro, audiobook, audiobook generator, text to speech, TTS, multi-voice, fanfic, fanfic audiobook, edge-tts, open source">
 <link rel="canonical" href="https://marlonferreira1800-hue.github.io/voxcraft/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="voxcraft — audiolivros com uma voz para cada personagem">
-<meta property="og:description" content="Gerador de audiolivros open source: cole texto, fanfic ou link e ouça com uma voz por personagem, karaokê na página e MP3 com vozes neurais.">
+<meta property="og:title" content="voxcraft — audiolivro com uma voz por personagem">
+<meta property="og:description" content="Código aberto. Separa narrador e personagens de um texto, deixa você corrigir as falas e lê em voz alta com a palavra marcada na página.">
 <meta property="og:url" content="https://marlonferreira1800-hue.github.io/voxcraft/">
 <meta property="og:image" content="https://marlonferreira1800-hue.github.io/voxcraft/social.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="voxcraft — audiolivros com uma voz para cada personagem">
-<meta name="twitter:description" content="Gerador de audiolivros open source e gratuito: texto ou fanfic vira audiolivro multi-voz, direto do navegador.">
+<meta name="twitter:title" content="voxcraft — audiolivro com uma voz por personagem">
+<meta name="twitter:description" content="Código aberto. Um texto, vários narradores: cada personagem lido com a própria voz, direto do navegador.">
 <meta name="twitter:image" content="https://marlonferreira1800-hue.github.io/voxcraft/social.png">
 <style>
+  @font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-wght-italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+  @font-face { font-family: "Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Plex Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
   :root {
-    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
-    --txt: #e8eaf0; --dim: #9aa3b2; --accent: #7c5cff; --accent2: #00d4a6;
+    --bg: #efe7d6; --panel: #f6f0e2; --panel2: #e8dfca; --line: #c9bda3;
+    --txt: #1f1b16; --dim: #6b6252; --accent: #a8402a; --accent2: #3f5b3a;
+    --hl: rgba(168,64,42,.16);
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  body.noite {
+    --bg: #1a1714; --panel: #221e1a; --panel2: #2b2620; --line: #3d362c;
+    --txt: #ece4d2; --dim: #a39983; --accent: #e07a5f; --accent2: #a5bd92;
+    --hl: rgba(224,122,95,.22);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--txt);
@@ -64,7 +73,7 @@
   .seg { display: flex; gap: 10px; align-items: flex-start;
          padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; }
   .seg + .seg { border-top: 1px solid var(--line); }
-  .seg.playing { background: #2a2450; border-color: var(--accent); }
+  .seg.playing { background: var(--hl); border-color: var(--accent); }
   .seg .who { min-width: 150px; }
   .seg .txt { flex: 1; white-space: pre-wrap; color: var(--txt); }
   .seg.narr .txt { color: var(--dim); }
@@ -78,11 +87,6 @@
   header h1, h2 { font-family: "Lora", Georgia, "Times New Roman", serif; }
   .toggle-tema { position: absolute; top: 22px; right: 20px; font-size: 13px;
                  padding: 6px 12px; border-radius: 20px; }
-  body.papel {
-    --bg: #f4eee1; --panel: #fffdf6; --panel2: #f0e9d8; --line: #ddd3bd;
-    --txt: #2e2a22; --dim: #7a7263; --accent: #6a45d8; --accent2: #0e8a6d;
-  }
-  body.papel .seg.playing { background: #e7ddf8; }
   .bolha { display: inline-flex; align-items: center; justify-content: center;
            width: 30px; height: 30px; border-radius: 50%; color: #fff;
            font: 700 13px "Lora", Georgia, serif; flex: none;
@@ -132,12 +136,12 @@
                     text-align: justify; }
   .pagina .fala.proxima { opacity: .45; margin-top: 18px; }
   .pagina .w { border-radius: 3px; padding: 0 1px; transition: background .12s; }
-  .pagina .w.lendo { background: #d9c6f7; color: #3b1f80; }
+  .pagina .w.lendo { background: rgba(168,64,42,.22); color: #5a1d10; }
   .pagina-nav { display: flex; justify-content: space-between; margin-top: 18px; }
   .pagina-nav button { background: none; border: 1px solid #cfc3a4; color: #6b6149;
                        border-radius: 16px; padding: 3px 14px; font: 600 12px system-ui;
                        cursor: pointer; }
-  .pagina-nav button:hover:not(:disabled) { border-color: #6a45d8; color: #6a45d8; }
+  .pagina-nav button:hover:not(:disabled) { border-color: #a8402a; color: #a8402a; }
   .pagina-nav button:disabled { opacity: .35; cursor: default; }
   @media (max-width: 640px) { .livro { flex-direction: column; } }
   /* ---- v4: capitulos, estante, emocao, efeitos, mix, pipeline ---- */
@@ -171,7 +175,7 @@
                      color: var(--dim); font-size: 13.5px; padding: 3px 0; }
   #pipeline .etapa.feita { color: var(--accent2); }
   #pipeline .etapa.ativa { color: var(--txt); font-weight: 600; }
-  .fala.fxline p { font-style: italic; color: #0e8a6d; text-align: center; }
+  .fala.fxline p { font-style: italic; color: #3f5b3a; text-align: center; }
   /* ---- v4 landing: hero, estante de amostras, secoes ---- */
   header { padding: 18px 20px 0; }
   #hero { text-align: center; padding: 44px 16px 30px; }
@@ -202,22 +206,127 @@
   .cta-final { text-align: center; }
   @media (max-width: 640px) { .hero-t { font-size: 30px; } }
   footer { text-align: center; color: var(--dim); font-size: 12px; padding: 20px; }
+
+  /* ---- v5: identidade propria (papel, tinta, tijolo) ---- */
+  body { font: 17px/1.6 var(--serif); font-optical-sizing: auto; }
+  header.topo { display: flex; align-items: baseline; justify-content: space-between;
+    max-width: 1040px; margin: 0 auto; padding: 22px 20px 14px;
+    border-bottom: 1.5px solid var(--txt); text-align: left; }
+  .marca { font: 600 30px/1 var(--serif); letter-spacing: -.01em; }
+  .marca .vox { font-family: var(--mono); font-weight: 500; font-size: 24px; color: var(--accent); }
+  .topo-dir { display: flex; gap: 18px; align-items: center; font: 400 13px var(--mono); }
+  .topo-dir a { color: var(--txt); text-underline-offset: 3px; }
+  .toggle-tema { position: static; border-radius: 2px; padding: 6px 12px; font-size: 12px; }
+  #shelf { align-items: start; }
+  .amostra { margin: 0; align-self: start; }
+  .amostra .mini-capa { width: 100%; box-sizing: border-box; }
+  main { max-width: 1040px; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: 24px; letter-spacing: -.005em; margin: 0 0 12px; }
+  button { background: var(--txt); color: var(--bg); border: 1px solid var(--txt); border-radius: 2px;
+    padding: 9px 16px; font: 500 13px var(--mono); letter-spacing: .01em; }
+  button:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.sec { background: transparent; color: var(--txt); border: 1px solid var(--txt); }
+  button.sec:hover:not(:disabled) { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  textarea, input[type=text], input[type=url], select { background: var(--panel); border: 1px solid var(--line);
+    border-radius: 2px; color: var(--txt); font-family: var(--mono); font-size: 13px; }
+  textarea { font-size: 15px; font-family: var(--serif); line-height: 1.6; padding: 12px 14px; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card { background: transparent; border: 0; border-top: 1.5px solid var(--txt); border-radius: 0;
+    padding: 20px 0 10px; margin-bottom: 34px; }
+  #bookCard { padding-top: 24px; }
+  .step { font: 500 13px var(--mono); color: var(--accent); margin-right: 14px; vertical-align: .25em; letter-spacing: .04em; }
+  .hint { font: 400 12.5px/1.5 var(--mono); color: var(--dim); }
+  .badge { border-radius: 2px; background: transparent; font: 400 12px var(--mono); }
+  .badge.on, .tagchip.on { color: var(--accent); border-color: var(--accent); }
+  .tabs { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 0; }
+  .tabs button { background: transparent; color: var(--dim); border-radius: 0; border: 0;
+    border-bottom: 2px solid transparent; padding: 8px 16px; font: 500 13px var(--mono); }
+  .tabs button:hover:not(:disabled) { background: transparent; color: var(--txt); }
+  .tabs button.on { background: transparent; color: var(--txt); border-bottom-color: var(--accent); }
+  /* etiquetas de roteiro no lugar de bolhas */
+  .bolha { border-radius: 2px; width: 28px; height: 28px; font: 500 12px var(--mono); }
+  .char { background: transparent; border-radius: 2px; }
+  .seg .who { font-family: var(--mono); font-size: 12.5px; }
+  .seg { border-radius: 2px; }
+  .chip { border-radius: 2px; font: 500 11px/1.7 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .seg .playline { border-radius: 2px; }
+  .pron-item { border-radius: 2px; }
+  .char .ouvir { border-radius: 2px; }
+  .char { align-items: flex-start; }
+  .livro { box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px rgba(31,27,22,.5); border-radius: 3px; }
+  .pagina.esquerda, .pagina.direita { border-radius: 2px; font-family: var(--serif); }
+  .pagina-nav button { border-radius: 2px; background: none; font: 500 12px var(--mono); color: #6b6149; }
+  .capa { border-radius: 2px; position: relative; }
+  .capa::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(255,255,255,.35); pointer-events: none; }
+  .capa-titulo { font-family: var(--serif); font-weight: 600; }
+  .capa-sub { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
+  /* hero */
+  #hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center;
+    text-align: left; padding: 52px 0 46px; }
+  .sobre { font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 16px; }
+  .hero-t { font-size: 48px; line-height: 1.08; letter-spacing: -.02em; font-weight: 500; margin: 0 0 18px; }
+  .hero-t em { font-style: italic; color: var(--accent); }
+  .hero-s { color: var(--txt); opacity: .82; max-width: 520px; margin: 0 0 24px; font-size: 18px; }
+  .hero-cta { justify-content: flex-start; }
+  #demoBtn { font-size: 14px; padding: 13px 26px; border-radius: 2px; }
+  .folha { background: var(--panel); border: 1px solid var(--txt); padding: 16px 18px 14px;
+    box-shadow: 6px 6px 0 var(--txt); transform: rotate(.6deg); font-family: var(--mono); }
+  .folha-cab { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .12em;
+    border-bottom: 1px dashed var(--dim); padding-bottom: 8px; margin-bottom: 8px; color: var(--dim); }
+  .folha .lin { display: grid; grid-template-columns: 42px 76px 1fr; gap: 8px; padding: 6px 0;
+    font-size: 12px; line-height: 1.45; border-bottom: 1px dotted var(--line); }
+  .folha .tc { color: var(--dim); }
+  .folha .q { font-weight: 500; letter-spacing: .04em; }
+  .folha .q.n { color: var(--dim); } .folha .q.a { color: #2f4f6b; } .folha .q.b { color: #8a3b2a; }
+  body.noite .folha .q.a { color: #8fb3d1; } body.noite .folha .q.b { color: #e29a85; }
+  .folha .tx { font-family: var(--serif); font-size: 14px; }
+  .folha .onda { width: 100%; height: 54px; margin-top: 12px; fill: var(--txt); }
+  .folha-pe { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 6px; letter-spacing: .06em; }
+  /* estante */
+  #shelf { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; }
+  .amostra { border: 0; border-radius: 0; background: transparent; }
+  .amostra .mini-capa { border-radius: 2px; height: 132px; font: 600 16px/1.2 var(--serif); position: relative; }
+  .amostra .mini-capa::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(255,255,255,.3); }
+  .amostra .info { padding: 8px 0 0; }
+  .amostra .info .t { font: 600 16px var(--serif); }
+  .amostra .info .meta { font: 400 11.5px var(--mono); }
+  .amostra:hover .t { color: var(--accent); }
+  .amostra:hover { border: 0; }
+  #comunidadeCard.cta-final, .cta-final { text-align: left; }
+  #comunidadeCard .row { justify-content: flex-start !important; }
+  .mix-t { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; width: 100%; color: var(--dim); }
+  footer { font: 400 12px var(--mono); text-align: left; max-width: 1040px; margin: 0 auto; border-top: 1px solid var(--line); padding: 18px 20px 40px; }
+  @media (max-width: 820px) { #hero { grid-template-columns: 1fr; gap: 32px; padding-top: 34px; } .hero-t { font-size: 36px; } }
 </style>
 </head>
 <body>
-<header>
-  <button class="sec toggle-tema" id="temaBtn" title="Alternar tema">📜 Modo papel</button>
-  <h1><span class="v">vox</span>craft</h1>
+<header class="topo">
+  <div class="marca"><span class="vox">vox</span><span class="craft">craft</span></div>
+  <div class="topo-dir">
+    <a href="https://github.com/marlonferreira1800-hue/voxcraft">código no GitHub</a>
+    <button class="sec toggle-tema" id="temaBtn" title="Alternar tema">Modo noite</button>
+  </div>
 </header>
 <main>
   <section id="hero">
-    <h2 class="hero-t">Dê <span class="v">voz</span> a cada personagem<br>da sua história.</h2>
-    <p class="hero-s">Cole o texto e o voxcraft transforma em audiolivro: narrador, uma voz para cada personagem e a palavra acendendo na página enquanto toca.</p>
-    <div class="row hero-cta">
-      <button id="demoBtn">🎧 Ouvir a demonstração</button>
-      <button class="sec" id="ctaConverter">Converter meu texto</button>
+    <div class="hero-texto">
+      <p class="sobre">leitor de roteiros em voz alta</p>
+      <h2 class="hero-t">Um capítulo entra.<br>Cada personagem fala com a <em>própria voz</em>.</h2>
+      <p class="hero-s">O voxcraft separa narrador e personagens, você corrige quem diz cada linha, e o texto é lido em voz alta com a palavra marcada na página. O MP3 sai pelo servidor local.</p>
+      <div class="row hero-cta">
+        <button id="demoBtn">Ouvir uma amostra</button>
+        <button class="sec" id="ctaConverter">Usar meu texto</button>
+      </div>
+      <div class="hint">Código aberto, licença MIT. Sem cadastro.</div>
     </div>
-    <div class="hint">Grátis, open source e direto do navegador. Sem cadastro.</div>
+    <aside class="folha" aria-hidden="true">
+      <div class="folha-cab"><span>FOLHA DE GRAVAÇÃO</span><span>cap. 1</span></div>
+      <div class="lin"><span class="tc">00:00</span><b class="q n">NARRADOR</b><span class="tx">O vento batia na porta do farol havia três noites.</span></div>
+      <div class="lin"><span class="tc">00:06</span><b class="q a">TEREZA</b><span class="tx">Alguém devia ter vindo buscar a lanterna.</span></div>
+      <div class="lin"><span class="tc">00:10</span><b class="q b">ONOFRE</b><span class="tx">Ninguém vem. Acenda você mesma.</span></div>
+      <svg class="onda" viewBox="0 0 322 60" preserveAspectRatio="none"><rect x="0" y="27.5" width="3" height="5.0" rx="1"/><rect x="7" y="26.0" width="3" height="8.0" rx="1"/><rect x="14" y="27.5" width="3" height="5.0" rx="1"/><rect x="21" y="27.0" width="3" height="6.0" rx="1"/><rect x="28" y="23.5" width="3" height="13.0" rx="1"/><rect x="35" y="27.5" width="3" height="5.0" rx="1"/><rect x="42" y="22.5" width="3" height="15.0" rx="1"/><rect x="49" y="26.5" width="3" height="7.0" rx="1"/><rect x="56" y="23.0" width="3" height="14.0" rx="1"/><rect x="63" y="27.5" width="3" height="5.0" rx="1"/><rect x="70" y="26.5" width="3" height="7.0" rx="1"/><rect x="77" y="27.5" width="3" height="5.0" rx="1"/><rect x="84" y="19.5" width="3" height="21.0" rx="1"/><rect x="91" y="24.0" width="3" height="12.0" rx="1"/><rect x="98" y="26.0" width="3" height="8.0" rx="1"/><rect x="105" y="26.0" width="3" height="8.0" rx="1"/><rect x="112" y="19.5" width="3" height="21.0" rx="1"/><rect x="119" y="19.0" width="3" height="22.0" rx="1"/><rect x="126" y="24.0" width="3" height="12.0" rx="1"/><rect x="133" y="26.0" width="3" height="8.0" rx="1"/><rect x="140" y="27.0" width="3" height="6.0" rx="1"/><rect x="147" y="28.5" width="3" height="3.0" rx="1"/><rect x="154" y="26.0" width="3" height="8.0" rx="1"/><rect x="161" y="25.0" width="3" height="10.0" rx="1"/><rect x="168" y="27.0" width="3" height="6.0" rx="1"/><rect x="175" y="26.5" width="3" height="7.0" rx="1"/><rect x="182" y="25.0" width="3" height="10.0" rx="1"/><rect x="189" y="19.5" width="3" height="21.0" rx="1"/><rect x="196" y="25.5" width="3" height="9.0" rx="1"/><rect x="203" y="22.0" width="3" height="16.0" rx="1"/><rect x="210" y="25.5" width="3" height="9.0" rx="1"/><rect x="217" y="24.5" width="3" height="11.0" rx="1"/><rect x="224" y="27.0" width="3" height="6.0" rx="1"/><rect x="231" y="28.0" width="3" height="4.0" rx="1"/><rect x="238" y="25.5" width="3" height="9.0" rx="1"/><rect x="245" y="27.5" width="3" height="5.0" rx="1"/><rect x="252" y="26.5" width="3" height="7.0" rx="1"/><rect x="259" y="23.5" width="3" height="13.0" rx="1"/><rect x="266" y="26.0" width="3" height="8.0" rx="1"/><rect x="273" y="22.0" width="3" height="16.0" rx="1"/><rect x="280" y="24.5" width="3" height="11.0" rx="1"/><rect x="287" y="27.5" width="3" height="5.0" rx="1"/><rect x="294" y="26.5" width="3" height="7.0" rx="1"/><rect x="301" y="20.5" width="3" height="19.0" rx="1"/><rect x="308" y="28.5" width="3" height="3.0" rx="1"/><rect x="315" y="21.5" width="3" height="17.0" rx="1"/></svg>
+      <div class="folha-pe"><span>3 vozes</span><span>pt-BR</span><span>00:14</span></div>
+    </aside>
   </section>
 
   <div class="card hidden" id="bookCard">
@@ -236,31 +345,31 @@
       <div class="pagina direita">
         <div id="paginaTexto"></div>
         <div class="pagina-nav">
-          <button id="pagAnt">← Página anterior</button>
-          <button id="pagProx">Próxima página →</button>
+          <button id="pagAnt">Página anterior</button>
+          <button id="pagProx">Próxima página</button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="card" id="shelfCard">
-    <h2>🎧 Amostras para ouvir agora</h2>
+    <h2>Amostras</h2>
     <div class="row">
-      <input type="text" id="shelfSearch" placeholder="Buscar por título…">
+      <input type="text" id="shelfSearch" placeholder="buscar por título">
     </div>
     <div class="tool-row" id="shelfTags"></div>
     <div id="shelf"></div>
-    <div class="hint">Textos originais do projeto. Os livros que você gerar entram na estante e ficam salvos só neste navegador, sem conta.</div>
+    <div class="hint">Textos originais do projeto. Os livros que você gerar ficam na estante, guardados só neste navegador.</div>
   </div>
 
   <div class="card" id="step1">
-    <h2><span class="step">1</span>Cole um link, um texto ou envie um arquivo</h2>
+    <h2><span class="step">01</span>Texto de entrada</h2>
     <div class="tabs" id="inputTabs">
-      <button data-tab="texto" class="on">📝 Colar texto</button>
-      <button data-tab="arquivo">📄 Arquivo</button>
-      <button data-tab="link">🔗 Link</button>
+      <button data-tab="texto" class="on">Texto</button>
+      <button data-tab="arquivo">Arquivo</button>
+      <button data-tab="link">Link</button>
     </div>
-    <textarea id="input" placeholder="Cole aqui o capítulo do livro ou da fanfic…"></textarea>
+    <textarea id="input" placeholder="Cole o capítulo aqui."></textarea>
     <div class="row hidden" id="arquivoRow">
       <input type="file" id="file" accept=".txt,.md,.html,.htm" class="hidden">
       <button class="sec" onclick="document.getElementById('file').click()">Escolher arquivo (.txt/.md)</button>
@@ -272,23 +381,23 @@
     </div>
     <div class="hint hidden" id="linkHint">A busca por link precisa do backend local (veja o README). No modo navegador, cole o texto ou envie o arquivo.</div>
     <div class="row">
-      <button id="parseBtn">🎭 Identificar quem fala</button>
+      <button id="parseBtn">Separar as falas</button>
       <button class="sec" id="sampleBtn">Carregar exemplo</button>
     </div>
     <div class="hint">Funciona melhor com diálogos em aspas (“…”) ou travessão (— …), em português ou inglês.</div>
   </div>
 
   <div class="card hidden" id="step2">
-    <h2><span class="step">2</span>Revise quem fala e escolha as vozes</h2>
+    <h2><span class="step">02</span>Elenco e vozes</h2>
     <div id="chars"></div>
     <div id="summary"></div>
     <div class="tool-row">
-      <button class="sec" id="castModeBtn" title="Alternar entre elenco completo e um narrador">👤 Ouvir com um narrador só</button>
+      <button class="sec" id="castModeBtn" title="Alternar entre elenco completo e um narrador">Ler com um narrador só</button>
       <label>Idioma das vozes <select id="langSel"></select></label>
     </div>
     <div class="tool-row">
-      <label>🗣 Pronúncia: <input type="text" id="pronWord" placeholder="palavra" style="width:110px"></label>
-      <label>fala-se <input type="text" id="pronSay" placeholder="como soa" style="width:110px"></label>
+      <label>Pronúncia: <input type="text" id="pronWord" placeholder="palavra" style="width:110px"></label>
+      <label>lê-se <input type="text" id="pronSay" placeholder="como soa" style="width:110px"></label>
       <button class="sec" id="pronAdd">Adicionar</button>
     </div>
     <div class="tool-row" id="pronList"></div>
@@ -296,16 +405,16 @@
   </div>
 
   <div class="card hidden" id="step3">
-    <h2><span class="step">3</span>Ouça ou baixe o audiolivro</h2>
+    <h2><span class="step">03</span>Ouvir e exportar</h2>
     <div class="row">
-      <button id="playBtn">▶ Ouvir no navegador</button>
-      <button class="sec" id="stopBtn">⏹ Parar</button>
-      <button id="mp3Btn" class="hidden">⬇ Gerar MP3 (vozes neurais)</button>
+      <button id="playBtn">Ouvir no navegador</button>
+      <button class="sec" id="stopBtn">Parar</button>
+      <button id="mp3Btn" class="hidden">Gerar MP3 (vozes neurais)</button>
     </div>
     <div id="status"></div>
     <audio id="player" controls class="hidden"></audio>
     <div id="mixCard" class="tool-row" style="display:block">
-      <b style="font-size:13px;width:100%">Seu mix</b>
+      <b class="mix-t">Mix</b>
       <div class="mix">
         <label>Vozes <input type="range" id="mixVozes" min="0" max="100" value="100"></label>
         <label>Efeitos <input type="range" id="mixFx" min="0" max="100" value="80"></label>
@@ -322,7 +431,7 @@
       </div>
     </div>
     <div id="pipeline"></div>
-    <div class="hint" id="playHint">“Ouvir no navegador” usa as vozes instaladas no seu sistema. Para MP3 com vozes neurais de PT-BR, rode o backend (veja o README).</div>
+    <div class="hint" id="playHint">“Ouvir no navegador” usa as vozes instaladas no seu sistema. O MP3 com vozes neurais exige o servidor local (veja o README). Esse caminho usa o edge-tts, que envia o texto ao serviço de voz da Microsoft.</div>
   </div>
 
   <div class="card hidden" id="segCard">
@@ -331,23 +440,23 @@
   </div>
 
   <div class="card" id="autoresCard">
-    <h2>✍️ Para quem escreve</h2>
-    <p>O voxcraft transforma o seu manuscrito em um audiolivro com elenco de vozes: cada personagem com a própria voz, emoção por trecho, pronúncias do seu jeito e capa gerada na hora. O MP3 é seu — publique onde quiser, sem taxa e sem intermediário.</p>
+    <h2>Para quem escreve</h2>
+    <p>Dá para ouvir o manuscrito antes de mostrar a alguém: uma voz por personagem, emoção por trecho, pronúncias ajustadas à mão e uma capa gerada com o título.</p>
     <div class="row">
-      <button class="sec" id="ctaAutores">Converter meu livro</button>
+      <button class="sec" id="ctaAutores">Abrir o editor</button>
     </div>
-    <div class="hint">Gratuito e de código aberto (licença MIT). Rode no seu computador e o texto nunca sai da sua máquina.</div>
+    <div class="hint">Licença MIT. No modo navegador o texto fica na sua máquina. Para o MP3 com vozes neurais, o texto passa pelo serviço de voz da Microsoft.</div>
   </div>
 
   <div class="card cta-final" id="comunidadeCard">
-    <h2>🌍 Um projeto de código aberto</h2>
-    <p>O voxcraft é feito em público. Ideias, correções e novas vozes são bem-vindas: abra uma issue, mande um pull request ou deixe uma estrela no GitHub.</p>
+    <h2>Código aberto</h2>
+    <p>O projeto é feito em público. Correções, idiomas novos e casos de texto que o parser erra entram por issue ou pull request.</p>
     <div class="row" style="justify-content:center">
-      <button class="sec" onclick="window.open('https://github.com/marlonferreira1800-hue/voxcraft','_blank')">⭐ voxcraft no GitHub</button>
+      <button class="sec" onclick="window.open('https://github.com/marlonferreira1800-hue/voxcraft','_blank')">Ver o repositório</button>
     </div>
   </div>
 </main>
-<footer>voxcraft — projeto de código aberto (MIT). Não afiliado a nenhuma empresa.</footer>
+<footer>voxcraft · licença MIT · fontes Newsreader e IBM Plex Mono (OFL) · sem vínculo com empresa alguma</footer>
 
 <script>
 "use strict";
@@ -506,12 +615,13 @@ function voicesForLang(){
 function status(msg){ $("status").textContent = msg || ""; }
 
 /* Cor deterministica por personagem + bolha com inicial */
+const TINTAS = ["#8a3b2a","#2f4f6b","#4a5d3a","#8a6a1f","#5e3a5c","#2d5c58","#6b4a2e","#4a4a6b"];
 function speakerColor(name){
-  if(name === NARRATOR) return "#6b7280";
-  if(name === UNKNOWN) return "#b45309";
+  if(name === NARRATOR) return "#5f574a";
+  if(name === UNKNOWN) return "#a8402a";
   let h = 0;
   for(const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `hsl(${h % 360} 65% 52%)`;
+  return TINTAS[h % TINTAS.length];
 }
 function bolha(name){
   const ini = name === UNKNOWN ? "?"
@@ -608,8 +718,7 @@ function esc(s){ const d = document.createElement("div"); d.textContent = s; ret
 function corCapa(){
   let h = 0;
   for(const s of speakersInOrder()) for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = h % 360, b = (a + 70) % 360;
-  return `linear-gradient(135deg, hsl(${a} 45% 32%), hsl(${b} 50% 22%))`;
+  return TINTAS[h % TINTAS.length];
 }
 function chapterOf(i){
   let cur = null, idx = 0;
@@ -619,7 +728,7 @@ function chapterOf(i){
 function falaHtml(seg, prox){
   const cls = prox ? "fala proxima" : "fala";
   if(seg.fx)
-    return `<div class="${cls} fxline"><span class="chip" style="background:#0e8a6d">🔊 EFEITO</span><p>${esc(FX_NOMES[seg.fx] || seg.fx)}${seg.text ? " — " + esc(seg.text) : ""}</p></div>`;
+    return `<div class="${cls} fxline"><span class="chip" style="background:#3f5b3a">EFEITO</span><p>${esc(FX_NOMES[seg.fx] || seg.fx)}${seg.text ? " — " + esc(seg.text) : ""}</p></div>`;
   let html = `<div class="${cls}"><span class="chip" style="background:${speakerColor(seg.speaker)}">${esc(seg.speaker)}</span><p>`;
   if(prox) return html + esc(seg.text) + "</p></div>";
   let off = 0;
@@ -676,7 +785,7 @@ function voiceOptions(current){
   let opts = [];
   if(backendOK){
     opts = voicesForLang().map(v =>
-      `<option value="${v.name}">${v.name.replace(/Neural$/,"")} ${v.gender === "Female" ? "♀" : "♂"}</option>`);
+      `<option value="${v.name}">${v.name.replace(/Neural$/,"")} ${v.gender === "Female" ? "fem." : "masc."}</option>`);
   } else {
     const pref = currentLang.slice(0, 2).toLowerCase();
     const match = sysVoices.filter(v => (v.lang || "").toLowerCase().startsWith(pref));
@@ -694,11 +803,11 @@ function renderChars(){
   for(const sp of speakersInOrder()){
     const div = document.createElement("div");
     div.className = "char" + (sp===NARRATOR ? " narr" : "");
-    const label = sp===UNKNOWN ? "❓ Não identificado" : sp;
+    const label = sp===UNKNOWN ? "Não identificado" : sp;
     div.innerHTML = `${bolha(sp)}<span class="cbody"><b>${label}</b><select data-sp="${sp}">${voiceOptions(voicesMap[sp])}</select>
       <span class="sliders"><label>Ritmo <input type="range" min="-40" max="40" value="0" data-rate="${sp}"></label>
       <label>Tom <input type="range" min="-30" max="30" value="0" data-pitch="${sp}"></label></span>
-      <button class="sec ouvir" data-hear="${sp}">▶ Ouvir voz</button></span>`;
+      <button class="sec ouvir" data-hear="${sp}">Ouvir voz</button></span>`;
     const sel = div.querySelector("select");
     if(voicesMap[sp]) sel.value = voicesMap[sp];
     sel.onchange = () => { voicesMap[sp] = sel.value; };
@@ -732,8 +841,8 @@ function renderSegments(){
     const emoOpts = Object.entries(EMOCOES).map(([k, v]) =>
       `<option value="${k}" ${k === (seg.emocao || "neutra") ? "selected" : ""}>${v.label}</option>`).join("");
     const fxOpts = `<option value="">sem efeito</option>` + Object.entries(FX_NOMES).map(([k, v]) =>
-      `<option value="${k}" ${k === seg.fx ? "selected" : ""}>🔊 ${v}</option>`).join("");
-    row.innerHTML = `<button class="playline" data-play="${i}" title="Ouvir este trecho">▶</button>${bolha(seg.speaker)}<span class="who"><select data-i="${i}">${whoOpts}</select></span>
+      `<option value="${k}" ${k === seg.fx ? "selected" : ""}>${v}</option>`).join("");
+    row.innerHTML = `<button class="playline" data-play="${i}" title="Ouvir este trecho">ouvir</button>${bolha(seg.speaker)}<span class="who"><select data-i="${i}">${whoOpts}</select></span>
                      <span class="txt" contenteditable="true" data-i="${i}"></span>
                      <span class="controles">
                        <select class="emocao" data-i="${i}" title="Tom desta fala">${emoOpts}</select>
@@ -788,7 +897,7 @@ async function parseChunk(text){
 
 async function doParse(){
   const text = $("input").value.trim();
-  if(!text){ status(""); alert("Cole um texto primeiro 🙂"); return; }
+  if(!text){ status(""); alert("Cole um texto primeiro."); return; }
   const caps = splitChapters(text);
   segments = [];
   chapters = [];
@@ -823,10 +932,10 @@ async function doParse(){
     `<span class="badge on">${segments.length} trechos</span>` +
     `<span class="badge on">${charList(segments).length} personagens</span>` +
     `<span class="badge on">~${mins} min de áudio</span>` +
-    (unk ? `<span class="badge">${unk} trechos com ❓ para revisar</span>`
-         : `<span class="badge">elenco completo ✔</span>`);
+    (unk ? `<span class="badge">${unk} trechos a revisar (???)</span>`
+         : `<span class="badge">elenco completo</span>`);
   status(`${segments.length} trechos, ${charList(segments).length} personagens` +
-         (unk ? `, ${unk} trechos com ❓ para revisar` : ""));
+         (unk ? `, ${unk} trechos a revisar (???)` : ""));
 }
 
 $("inputTabs").addEventListener("click", e => {
@@ -856,7 +965,7 @@ $("file").onchange = e => {
 
 /* ---------- Reproducao no navegador (Web Speech API) ---------- */
 function speakNext(i){
-  if(i >= segments.length){ playingIdx = -1; status("Fim da leitura ✔"); highlight(-1); bgmStop(); $("bgmChk").checked = false; return; }
+  if(i >= segments.length){ playingIdx = -1; status("Fim da leitura."); highlight(-1); bgmStop(); $("bgmChk").checked = false; return; }
   playingIdx = i;
   highlight(i);
   showSegment(i);
@@ -887,7 +996,7 @@ function speakAmostraSeg(i){
     amostraAtiva = false;
     clearTimeout(amostraTimer);
     highlight(-1);
-    status("Fim da amostra. Revise o elenco e gere o audiolivro completo abaixo ⬇");
+    status("Fim da amostra. Revise o elenco e gere o audiolivro completo abaixo.");
     return;
   }
   highlight(i);
@@ -914,7 +1023,7 @@ let pipelineTimers = [];
 function pipelineShow(ativa){
   $("pipeline").classList.add("on");
   $("pipeline").innerHTML = ETAPAS.map((e, i) =>
-    `<div class="etapa ${i < ativa ? "feita" : i === ativa ? "ativa" : ""}">${i < ativa ? "✔" : i === ativa ? "▶" : "·"} ${e}</div>`).join("");
+    `<div class="etapa ${i < ativa ? "feita" : i === ativa ? "ativa" : ""}">${i < ativa ? "ok" : i === ativa ? ">" : "-"} ${e}</div>`).join("");
 }
 function pipelineHide(){
   pipelineTimers.forEach(clearTimeout); pipelineTimers = [];
@@ -948,11 +1057,11 @@ $("mp3Btn").onclick = async () => {
     player.classList.remove("hidden");
     const a = document.createElement("a");
     a.href = url; a.download = "audiobook.mp3";
-    a.textContent = "💾 Baixar audiobook.mp3";
-    a.style.display = "block"; a.style.marginTop = "8px"; a.style.color = "#7c5cff";
+    a.textContent = "Baixar audiobook.mp3";
+    a.style.display = "block"; a.style.marginTop = "8px"; a.style.color = "var(--accent)";
     $("player").after(a);
     pipelineShow(4);
-    status("Pronto! Ouça acima ou baixe o MP3.");
+    status("MP3 pronto. Ouça acima ou baixe.");
     pipelineTimers.push(setTimeout(pipelineHide, 4000));
   }catch(e){
     pipelineHide();
@@ -977,15 +1086,15 @@ $("fetchBtn").onclick = async () => {
   $("fetchBtn").disabled = false;
 };
 
-/* ---------- Tema: modo papel opcional, escuro padrao ---------- */
+/* ---------- Tema: papel por padrao, modo noite opcional ---------- */
 const temaBtn = $("temaBtn");
 function setTema(papel){
-  document.body.classList.toggle("papel", papel);
-  temaBtn.textContent = papel ? "🌙 Modo escuro" : "📜 Modo papel";
-  try{ localStorage.setItem("voxcraft-tema", papel ? "papel" : "escuro"); }catch(e){}
+  document.body.classList.toggle("noite", !papel);
+  temaBtn.textContent = papel ? "Modo noite" : "Modo papel";
+  try{ localStorage.setItem("voxcraft-tema", papel ? "papel" : "noite"); }catch(e){}
 }
-temaBtn.onclick = () => setTema(!document.body.classList.contains("papel"));
-try{ setTema(localStorage.getItem("voxcraft-tema") === "papel"); }catch(e){}
+temaBtn.onclick = () => setTema(document.body.classList.contains("noite"));
+try{ setTema(["noite","escuro"].indexOf(localStorage.getItem("voxcraft-tema")) < 0); }catch(e){}
 
 /* ---------- v4: efeitos sonoros e musica (WebAudio, sem assets) ---------- */
 const FX_NOMES = {trovao: "Trovão", chuva: "Chuva", vento: "Vento", mar: "Mar",
@@ -1121,8 +1230,7 @@ let shelfTag = "todas", shelfQuery = "";
 function corDaCapa(str){
   let h = 0;
   for(const ch of str) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = h % 360, b = (a + 70) % 360;
-  return `linear-gradient(135deg, hsl(${a} 45% 32%), hsl(${b} 50% 22%))`;
+  return TINTAS[h % TINTAS.length];
 }
 function renderShelf(){
   const mine = estanteLoad().map(r => ({id: r.id, titulo: r.titulo, tag: "meus livros",
@@ -1138,9 +1246,9 @@ function renderShelf(){
   $("shelf").innerHTML = show.length ? show.map(i =>
     `<button class="amostra" data-id="${i.id}">
        <span class="mini-capa" style="background:${corDaCapa(i.titulo)}">${esc(i.titulo)}</span>
-       ${i.rec ? `<span class="rm" data-rm="${i.id}" title="Remover da estante">✕</span>` : ""}
+       ${i.rec ? `<span class="rm" data-rm="${i.id}" title="Remover da estante">&times;</span>` : ""}
        <span class="info"><span class="t">${esc(i.titulo)}</span>
-       <span class="meta" style="display:block">${i.rec ? "📚 " : ""}${esc(i.tag)} · ${esc(i.meta)}</span></span>
+       <span class="meta" style="display:block">${i.rec ? "meu · " : ""}${esc(i.tag)} · ${esc(i.meta)}</span></span>
      </button>`).join("") :
     `<div class="hint">Nada por aqui com esse filtro.</div>`;
 }
@@ -1210,7 +1318,7 @@ function restaurarLivro(rec){
       `<option value="${i}">${esc(c.title || "Trecho " + (i + 1))}</option>`).join("");
   } else $("capBar").classList.add("hidden");
   showSegment(Math.min(rec.pos || 0, segments.length - 1));
-  status(`"${rec.titulo}" de volta da estante. Continue de onde parou ▶`);
+  status(`"${rec.titulo}" de volta da estante. Continue de onde parou.`);
   $("bookCard").scrollIntoView({behavior: "smooth", block: "start"});
 }
 $("capSel").onchange = e => {
@@ -1226,7 +1334,7 @@ $("capaTitulo").addEventListener("input", () => {
 /* ---------- v4: pronuncias ---------- */
 function renderPronList(){
   $("pronList").innerHTML = Object.entries(pronuncias).map(([w, say]) =>
-    `<span class="pron-item"><b>${esc(w)}</b> → ${esc(say)} <button data-pron="${esc(w)}" title="Remover">✕</button></span>`).join("");
+    `<span class="pron-item"><b>${esc(w)}</b> → ${esc(say)} <button data-pron="${esc(w)}" title="Remover">&times;</button></span>`).join("");
 }
 $("pronAdd").onclick = () => {
   const w = $("pronWord").value.trim(), say = $("pronSay").value.trim();
@@ -1246,7 +1354,7 @@ $("pronList").addEventListener("click", e => {
 $("castModeBtn").onclick = () => {
   narratorSolo = !narratorSolo;
   $("castModeBtn").textContent = narratorSolo
-    ? "🎭 Ouvir com elenco completo" : "👤 Ouvir com um narrador só";
+    ? "Ler com elenco completo" : "Ler com um narrador só";
   status(narratorSolo ? "Um narrador lê tudo, no estilo dele." : "Cada personagem tem a própria voz.");
 };
 
