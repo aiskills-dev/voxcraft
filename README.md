@@ -65,9 +65,9 @@ Abra o `index.html` (ou a versão hospedada no GitHub Pages). Cole o texto, cliq
 ### Modo 2 — com backend (MP3 com vozes neurais)
 
 ```bash
-pip install -r requirements.txt   # flask + edge-tts
+pip install -r server/requirements.txt   # flask + edge-tts
 # ffmpeg também é necessário para juntar os trechos (sudo apt install ffmpeg)
-python server.py
+python server/server.py
 ```
 
 Abra http://localhost:8000 — além do modo navegador, aparece o botão **Gerar MP3**, que cria o audiolivro completo com vozes neurais de pt-BR (Thalita, Antônio, Francisca…) e o campo para **buscar um link** de fanfic/livro.
@@ -86,11 +86,11 @@ O voxcraft é inspirado (só em UX e estrutura, sem copiar texto, arte, marca ou
 
 ```
 index.html        app web completo (UI + parser JS + leitura no navegador)
-server.py         backend opcional (Flask): parse, busca de link e geração de MP3
-parser.py         parser de falas em Python (usado pelo backend)
+server/server.py         backend opcional (Flask): parse, busca de link e geração de MP3
+server/parser.py  parser de falas em Python (usado pelo backend)
 exemplo.txt       capítulo de exemplo original em PT-BR
 screenshot.png    captura de tela do app
-requirements.txt  dependências do backend
+server/requirements.txt  dependências do backend
 ```
 
 ## Originalidade e licenças
