@@ -5,7 +5,6 @@ Rode com:  python server.py   (depois abra http://localhost:8000)
 Dependencias: flask (API), edge-tts (vozes neurais, usado como ferramenta
 externa via linha de comando) e ffmpeg (juntar os trechos em um MP3 so).
 """
-import json
 import re
 import shutil
 import subprocess
@@ -17,7 +16,9 @@ from flask import Flask, jsonify, request, send_file, send_from_directory
 
 from parser import parse_text, characters
 
-app = Flask(__name__, static_folder=".", static_url_path="")
+import os as _os
+ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), ".."))
+app = Flask(__name__, static_folder=ROOT, static_url_path="")
 
 
 def _edge_cmd():
@@ -80,7 +81,7 @@ class _TextExtractor(HTMLParser):
 
 @app.get("/")
 def index():
-    return send_from_directory(".", "index.html")
+    return send_from_directory(ROOT, "index.html")
 
 
 @app.get("/api/health")
