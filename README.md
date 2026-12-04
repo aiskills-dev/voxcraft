@@ -1,14 +1,14 @@
-# voxfic
+# voxcraft
 
 **Transforme livros e fanfics em audiolivros onde cada personagem tem a própria voz.**
 
-O voxfic lê o texto, identifica quem está falando cada trecho (narrador ou personagem), deixa você revisar e corrigir o elenco linha por linha, e gera um audiolivro com vozes diferentes para cada personagem — em português do Brasil de verdade.
+O voxcraft lê o texto, identifica quem está falando cada trecho (narrador ou personagem), deixa você revisar e corrigir o elenco linha por linha, e gera um audiolivro com vozes diferentes para cada personagem — em português do Brasil de verdade.
 
-![tela do voxfic](screenshot.png)
+![tela do voxcraft](screenshot.png)
 
 ## Por que existe
 
-Ferramentas que fazem algo parecido são de linha de comando e difíceis de instalar. O voxfic nasceu para cobrir quatro lacunas:
+Ferramentas que fazem algo parecido são de linha de comando e difíceis de instalar. O voxcraft nasceu para cobrir quatro lacunas:
 
 - **Versão web, sem instalar nada** — abra a página e ouça na hora, direto no navegador;
 - **Fanfic como entrada** — cole o texto, envie um `.txt`/`.md` ou informe o link do capítulo;
@@ -40,7 +40,7 @@ Ferramentas que fazem algo parecido são de linha de comando e difíceis de inst
 
 Uma comparação honesta, para você escolher a ferramenta certa:
 
-| | voxfic | Plataformas comerciais de audiolivro com IA | TTS simples (uma voz) |
+| | voxcraft | Plataformas comerciais de audiolivro com IA | TTS simples (uma voz) |
 |---|---|---|---|
 | Preço | Grátis, sempre | Assinatura e/ou paywall por capítulo | Grátis ou barato |
 | Código aberto | Sim (MIT) | Não | Varia |
@@ -50,11 +50,11 @@ Uma comparação honesta, para você escolher a ferramenta certa:
 | Catálogo pronto de audiolivros | Não (você gera os seus) | Sim | Não |
 | Vozes com clonagem/estúdio profissional | Não (usa vozes neurais do edge-tts) | Sim | Não |
 
-Se você quer ouvir um catálogo pronto com produção de estúdio, uma plataforma comercial resolve melhor. Se você quer transformar o **seu** texto ou fanfic em audiolivro de graça, com controle total e sem depender de assinatura, o voxfic foi feito para isso. A [Audora](https://audora.art) foi a inspiração de UX para várias dessas telas — o voxfic é um projeto independente, sem afiliação, com código e arte próprios.
+Se você quer ouvir um catálogo pronto com produção de estúdio, uma plataforma comercial resolve melhor. Se você quer transformar o **seu** texto ou fanfic em audiolivro de graça, com controle total e sem depender de assinatura, o voxcraft foi feito para isso. A [Audora](https://audora.art) foi a inspiração de UX para várias dessas telas — o voxcraft é um projeto independente, sem afiliação, com código e arte próprios.
 
 ## Palavras-chave
 
-Para quem chega pela busca: o voxfic é um **gerador de audiolivros open source** (open-source audiobook generator/maker) com **várias vozes** (multi-voice text-to-speech, TTS), feito para **fanfics** e livros em texto. Usa **edge-tts** (vozes neurais da Microsoft), roda no **navegador** ou em **Flask/Python**, suporta **português do Brasil**, inglês, espanhol e mais 7 idiomas, e é uma **alternativa gratuita e de código aberto** às plataformas pagas de audiolivro com IA.
+Para quem chega pela busca: o voxcraft é um **gerador de audiolivros open source** (open-source audiobook generator/maker) com **várias vozes** (multi-voice text-to-speech, TTS), feito para **fanfics** e livros em texto. Usa **edge-tts** (vozes neurais da Microsoft), roda no **navegador** ou em **Flask/Python**, suporta **português do Brasil**, inglês, espanhol e mais 7 idiomas, e é uma **alternativa gratuita e de código aberto** às plataformas pagas de audiolivro com IA.
 
 ## Como usar
 
@@ -74,7 +74,7 @@ Abra http://localhost:8000 — além do modo navegador, aparece o botão **Gerar
 
 ## Referência de produto
 
-O voxfic é inspirado (só em UX e estrutura, sem copiar texto, arte, marca ou código) por produtos comerciais de audiolivros com IA. A análise pública que orientou o design está em [docs/audora/](docs/audora/).
+O voxcraft é inspirado (só em UX e estrutura, sem copiar texto, arte, marca ou código) por produtos comerciais de audiolivros com IA. A análise pública que orientou o design está em [docs/audora/](docs/audora/).
 
 ## Como funciona
 
@@ -95,7 +95,7 @@ requirements.txt  dependências do backend
 
 ## Originalidade e licenças
 
-Todo o código deste repositório é **original**, escrito para este projeto — nenhuma parte foi copiada de outros projetos de audiobook. O edge-tts (GPLv3) é uma dependência externa opcional, invocada como programa separado; o código do voxfic é distribuído sob a **licença MIT** (veja `LICENSE`).
+Todo o código deste repositório é **original**, escrito para este projeto — nenhuma parte foi copiada de outros projetos de audiobook. O edge-tts (GPLv3) é uma dependência externa opcional, invocada como programa separado; o código do voxcraft é distribuído sob a **licença MIT** (veja `LICENSE`).
 
 Projeto pessoal e independente, **sem afiliação** com nenhuma empresa ou startup de audiobooks.
 
