@@ -1,0 +1,30 @@
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader-latin-wght-italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  --bg: #efe7d6; --panel: #f6f0e2; --panel2: #e8dfca; --line: #c9bda3;
+  --txt: #1f1b16; --dim: #6b6252; --accent: #a8402a; --accent2: #3f5b3a;
+  --hl: rgba(168,64,42,.16);
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --mono: "Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+:root.noite {
+  --bg: #1a1714; --panel: #221e1a; --panel2: #2b2620; --line: #3d362c;
+  --txt: #ece4d2; --dim: #a39983; --accent: #e07a5f; --accent2: #a5bd92;
+  --hl: rgba(224,122,95,.22);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--txt); font: 17px/1.6 var(--serif); font-optical-sizing: auto; }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.005em; }
+button { background: var(--txt); color: var(--bg); border: 1px solid var(--txt); border-radius: 2px;
+  padding: 9px 16px; font: 500 13px var(--mono); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.sec { background: transparent; color: var(--txt); }
+button.sec:hover:not(:disabled) { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+button:disabled { opacity: .4; cursor: default; }
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; color: var(--txt); font: 13px var(--mono); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hint { font: 400 12.5px/1.5 var(--mono); color: var(--dim); }
+.chip { display: inline-block; color: #fff; border-radius: 2px; padding: 0 9px; font: 500 11px/1.7 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
