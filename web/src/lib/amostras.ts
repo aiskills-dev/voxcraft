@@ -1,4 +1,4 @@
-export interface Amostra { id: string; titulo: string; tag: string; meta: string; fonte?: string; texto?: string }
+export interface Amostra { id: string; titulo: string; tag: string; meta: string; fonte?: string; texto?: string; credito?: string }
 export const AMOSTRAS: Amostra[] = [
   {id: "amostra-farol", titulo: "O Farol da Ilha", tag: "mistério", fonte: "exemplo.txt",
    meta: "2 capítulos · elenco completo"},
@@ -24,4 +24,13 @@ Ele então olhou. O barulho da chuva enchia a cozinha pequena.
 — Porque elas repetem o que você mais teme ouvir.
 
 Aila retirou a mão devagar. Ao longe, uma flor azul cantou baixinho, com a voz da própria Aila.`},
+  {id: "classico-missa-do-galo", titulo: "Missa do galo", tag: "clássico", fonte: "textos/missa-do-galo.txt",
+   meta: "Machado de Assis · conto",
+   credito: "Machado de Assis (1894), domínio público. Texto: Wikisource.",},
+  {id: "classico-um-apologo", titulo: "Um apólogo", tag: "clássico", fonte: "textos/um-apologo.txt",
+   meta: "Machado de Assis · conto curto",
+   credito: "Machado de Assis (1885), domínio público. Texto: Wikisource.",},
+  {id: "classico-a-cartomante", titulo: "A cartomante", tag: "clássico", fonte: "textos/a-cartomante.txt",
+   meta: "Machado de Assis · conto",
+   credito: "Machado de Assis (1884), domínio público. Texto: Wikisource.",},
 ];
