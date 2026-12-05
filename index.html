@@ -662,6 +662,28 @@ function autoAssign(chars){
     voicesMap[NARRATOR] = pool[0] || "";
     let k = 1;
     for(const c of chars) voicesMap[c] = pool[(k++) % Math.max(pool.length, 1)] || "";
+    diferenciarVozes(chars);
+  }
+}
+
+// Com poucas vozes instaladas, varias personagens caem na mesma voz.
+// Para ainda soarem diferentes, cada repeticao ganha tom e ritmo proprios
+// (feminina mais aguda, masculina mais grave). So muda quem ainda nao foi ajustado a mao.
+const PRESETS_FEM  = [{pitch: 14, rate: 4}, {pitch: 22, rate: -4}, {pitch: 8, rate: 10}];
+const PRESETS_MASC = [{pitch: -14, rate: -4}, {pitch: -22, rate: 4}, {pitch: -8, rate: -10}];
+function diferenciarVozes(chars){
+  const usadas = {};
+  usadas[voicesMap[NARRATOR]] = 1;
+  let f = 0, m = 0;
+  for(const c of chars){
+    const v = voicesMap[c];
+    if(!v || voiceParams[c]) { usadas[v] = (usadas[v] || 0) + 1; continue; }
+    if(usadas[v]){
+      const fem = guessFem(c);
+      const pr = fem ? PRESETS_FEM[f++ % PRESETS_FEM.length] : PRESETS_MASC[m++ % PRESETS_MASC.length];
+      voiceParams[c] = {rate: pr.rate, pitch: pr.pitch};
+    }
+    usadas[v] = (usadas[v] || 0) + 1;
   }
 }
 
@@ -1398,3 +1420,4 @@ renderEstante();
 </script>
 </body>
 </html>
+
