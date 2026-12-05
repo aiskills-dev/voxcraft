@@ -6,6 +6,7 @@
   import { buscarLink, servidorOn } from './servidor';
   import { listaVozes, paramsDoFalante } from './leitura';
   import { importarArquivo } from './importar';
+  import ElencoIA from './ElencoIA.svelte';
   import { onMount } from 'svelte';
 
   let { aoSalvar }: { aoSalvar: (l: Livro) => void } = $props();
@@ -16,6 +17,7 @@
   let erro = $state('');
   let aviso = $state('');
   let lendo = $state(false);
+  let notaIA = $state('');
   let online = $state(false);
   let livro = $state<Livro | null>(null);
   let capAberto = $state(0);
@@ -92,6 +94,9 @@
         {#if pendentes}<b class="aviso">{pendentes} fala(s) sem dono (???). Escolha quem fala.</b>{:else}Todas as falas têm dono.{/if}</p>
       <button class="sec" onclick={() => (etapa = 'texto')}>Voltar ao texto</button>
     </div>
+
+    <ElencoIA livro={livro} cap={capAberto} aoTerminar={(m) => (notaIA = m)} />
+    {#if notaIA}<p class="hint">{notaIA}</p>{/if}
 
     <div class="grade">
       <div class="col">
