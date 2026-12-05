@@ -79,6 +79,53 @@ class _TextExtractor(HTMLParser):
         return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+", " ", raw)).strip()
 
 
+# ---------- Efeitos sonoros e som ambiente (sintetizados com ffmpeg, sem arquivos) ----------
+# Cada receita e um grafo lavfi. Nomes iguais aos efeitos do editor.
+FX_LAVFI = {
+    "trovao": "anoisesrc=c=brown:a=0.9:d=3:r=44100,lowpass=f=180,afade=t=out:st=0.4:d=2.6,volume=1.0",
+    "chuva":  "anoisesrc=c=white:a=0.5:d=3:r=44100,highpass=f=900,afade=t=out:st=2:d=1,volume=0.5",
+    "vento":  "anoisesrc=c=brown:a=0.9:d=3:r=44100,bandpass=f=420:width_type=q:w=0.8,tremolo=f=0.4:d=0.6,volume=1.8",
+    "mar":    "anoisesrc=c=brown:a=0.9:d=4:r=44100,lowpass=f=500,tremolo=f=0.25:d=0.8,volume=0.9",
+    "batida": "aevalsrc='0.8*sin(2*PI*110*t)*exp(-25*mod(t,0.4))*lt(t,1.2)':d=1.4:s=44100",
+    "sino":   "aevalsrc='0.5*sin(2*PI*880*t)*exp(-3*t)+0.3*sin(2*PI*1320*t)*exp(-4*t)':d=2.5:s=44100",
+    "passos": "aevalsrc='(random(0)*2-1)*exp(-30*mod(t,0.5))*0.6':d=2.5:s=44100,lowpass=f=600,volume=3",
+}
+AMBIENTE_LAVFI = {
+    "chuva":    "anoisesrc=c=white:a=0.5:r=44100,highpass=f=900,volume=0.6",
+    "vento":    "anoisesrc=c=brown:a=0.9:r=44100,bandpass=f=420:width_type=q:w=0.8,tremolo=f=0.15:d=0.7,volume=1.8",
+    "fogueira": "anoisesrc=c=white:a=0.5:r=44100,lowpass=f=1800,tremolo=f=7:d=0.5",
+}
+
+
+def _fx_file(name, tmp):
+    """Gera o MP3 de um efeito. Devolve o caminho, ou None se o nome for desconhecido."""
+    graph = FX_LAVFI.get(name)
+    if not graph or not shutil.which("ffmpeg"):
+        return None
+    out = f"{tmp}/fx_{name}.mp3"
+    r = subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", graph, "-ac", "1",
+                        "-q:a", "4", out], capture_output=True, timeout=60)
+    return out if r.returncode == 0 else None
+
+
+def _mix_ambiente(final, tipo, vol, tmp):
+    """Mistura o som ambiente por baixo do audiolivro todo. Devolve o novo caminho."""
+    graph = AMBIENTE_LAVFI.get(tipo)
+    if not graph or not shutil.which("ffmpeg"):
+        return final
+    try:
+        vol = max(0.0, min(1.0, float(vol)))
+    except (TypeError, ValueError):
+        vol = 0.3
+    out = f"{tmp}/audiobook_amb.mp3"
+    r = subprocess.run(
+        ["ffmpeg", "-y", "-i", final, "-f", "lavfi", "-i", graph, "-filter_complex",
+         f"[1:a]volume={vol}[a];[0:a][a]amix=inputs=2:duration=first:normalize=0",
+         "-c:a", "libmp3lame", "-q:a", "4", out],
+        capture_output=True, timeout=600)
+    return out if r.returncode == 0 else final
+
+
 @app.get("/")
 def index():
     return send_from_directory(ROOT, "index.html")
@@ -220,8 +267,11 @@ def api_audiobook():
         silence = None
         for i, seg in enumerate(segments):
             if seg.get("fx"):
-                # Efeito sonoro: no MP3 entra uma pausa curta no lugar.
-                if shutil.which("ffmpeg"):
+                # Efeito sonoro: sintetizado pelo ffmpeg; nome desconhecido vira pausa curta.
+                fxp = _fx_file(seg["fx"], tmp)
+                if fxp:
+                    parts.append(fxp)
+                elif shutil.which("ffmpeg"):
                     if silence is None:
                         silence = f"{tmp}/silence.mp3"
                         subprocess.run(
@@ -277,6 +327,9 @@ def api_audiobook():
         else:
             shutil.copy(parts[0], final)
 
+        amb = data.get("ambiente") or {}
+        if amb.get("tipo"):
+            final = _mix_ambiente(final, amb.get("tipo"), amb.get("vol", 0.3), tmp)
         return send_file(final, mimetype="audio/mpeg",
                          as_attachment=True, download_name="audiobook.mp3")
     except Exception as e:  # limpa o temp em erro inesperado
@@ -286,4 +339,3 @@ def api_audiobook():
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8000, threaded=True)
-
