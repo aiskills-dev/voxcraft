@@ -1,6 +1,6 @@
 // Servidor local opcional (python3 server/server.py): link, vozes neurais e MP3.
 import { hash } from './cores';
-import { aplicarPron, elencoDe } from './livro';
+import { aplicarPron, elencoDe, EMOCOES } from './livro';
 import type { Livro } from './livro';
 import { NARRATOR } from './parser';
 
@@ -26,7 +26,11 @@ export async function gerarMp3(l: Livro): Promise<Blob> {
       pitch: Math.round(((c?.pitch ?? 1) - 1) * 30),
     };
   }
-  const segments = l.capitulos.flatMap((c) => c.trechos.map((t) => ({ speaker: t.speaker, text: aplicarPron(t.text, l.config.pron) })));
+  const segments = l.capitulos.flatMap((c) => c.trechos.map((t) => {
+    const emo = EMOCOES.find((e) => e.id === t.emocao) ?? EMOCOES[0];
+    // A emocao vira deslocamento de ritmo (%) e tom (Hz), somado ao da voz no servidor.
+    return { speaker: t.speaker, text: aplicarPron(t.text, l.config.pron), drate: Math.round(emo.rate * 100), dpitch: Math.round(emo.pitch * 30) };
+  }));
   const r = await fetch(BASE + '/api/audiobook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments, voices, ambiente: l.config.ambiente.tipo === 'nenhum' ? null : l.config.ambiente }) });
   if (!r.ok) throw new Error((await r.json()).error ?? 'falha ao gerar MP3');
   return r.blob();
