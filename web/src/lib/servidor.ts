@@ -27,7 +27,7 @@ export async function gerarMp3(l: Livro): Promise<Blob> {
     };
   }
   const segments = l.capitulos.flatMap((c) => c.trechos.map((t) => ({ speaker: t.speaker, text: aplicarPron(t.text, l.config.pron) })));
-  const r = await fetch(BASE + '/api/audiobook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments, voices }) });
+  const r = await fetch(BASE + '/api/audiobook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments, voices, ambiente: l.config.ambiente.tipo === 'nenhum' ? null : l.config.ambiente }) });
   if (!r.ok) throw new Error((await r.json()).error ?? 'falha ao gerar MP3');
   return r.blob();
 }
