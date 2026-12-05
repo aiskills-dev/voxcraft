@@ -31,7 +31,7 @@ export async function gerarMp3(l: Livro): Promise<Blob> {
     // A emocao vira deslocamento de ritmo (%) e tom (Hz), somado ao da voz no servidor.
     return { speaker: t.speaker, text: aplicarPron(t.text, l.config.pron), drate: Math.round(emo.rate * 100), dpitch: Math.round(emo.pitch * 30) };
   }));
-  const r = await fetch(BASE + '/api/audiobook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments, voices }) });
+  const r = await fetch(BASE + '/api/audiobook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments, voices, ambiente: l.config.ambiente.tipo === 'nenhum' ? null : l.config.ambiente }) });
   if (!r.ok) throw new Error((await r.json()).error ?? 'falha ao gerar MP3');
   return r.blob();
 }
