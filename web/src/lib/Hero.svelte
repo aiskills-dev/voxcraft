@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { aoOuvir }: { aoOuvir: () => void } = $props();
+  let { aoOuvir, aoUsarTexto }: { aoOuvir: () => void; aoUsarTexto: () => void } = $props();
 </script>
 
 <section class="hero">
@@ -9,7 +9,7 @@
     <p class="sub">O voxcraft separa narrador e personagens, você corrige quem diz cada linha, e o texto é lido em voz alta com a palavra marcada na página. O MP3 sai pelo servidor local.</p>
     <div class="acoes">
       <button onclick={aoOuvir}>Ouvir uma amostra</button>
-      <a class="botao-sec" href="https://github.com/aiskills-dev/voxcraft#como-usar">Usar meu texto</a>
+      <button class="sec" onclick={aoUsarTexto}>Usar meu texto</button>
     </div>
     <p class="hint">Código aberto, licença MIT. Sem cadastro.</p>
   </div>
@@ -29,9 +29,7 @@
   .sub { max-width: 520px; font-size: 18px; opacity: .85; margin: 0 0 24px; }
   .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .acoes button { padding: 13px 26px; font-size: 14px; }
-  .botao-sec { display: inline-block; border: 1px solid var(--txt); border-radius: 2px; padding: 12px 16px;
-    font: 500 13px var(--mono); color: var(--txt); text-decoration: none; }
-  .botao-sec:hover { background: var(--txt); color: var(--bg); }
+  .acoes .sec { padding: 13px 20px; font-size: 14px; }
   .folha { background: var(--panel); border: 1px solid var(--txt); padding: 16px 18px 14px;
     box-shadow: 6px 6px 0 var(--txt); transform: rotate(.6deg); font-family: var(--mono); }
   .cab { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .12em; color: var(--dim);
