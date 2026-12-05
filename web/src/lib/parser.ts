@@ -41,7 +41,9 @@ function emit(out, speaker, text, kind){
   text = text.replace(/\s+/g," ").trim();
   if(!text) return;
   const last = out[out.length-1];
-  if(last && last.speaker===speaker && last.kind===kind){
+  // "???" de paragrafos diferentes ficam separadas: cada uma pode ser de uma pessoa.
+  const quebra = speaker===UNKNOWN && last && last.fimPar;
+  if(last && !quebra && last.speaker===speaker && last.kind===kind){
     const sep = /[.!?…]$/.test(last.text) ? " " : ". ";
     last.text += sep + text;
   } else out.push({speaker, text, kind});
@@ -93,10 +95,35 @@ function parseParagraph(par, out){
   }
   if(tail.trim()) emit(out, NARRATOR, tail, "narration");
 }
+function resolverAlternancia(segs: any[], maxNarracao = 200){
+  // Fala "???" logo depois da fala de A, com B falando antes com A: quem responde e B.
+  let recentes: string[] = [], narracao = 0;
+  for(const seg of segs){
+    if(seg.kind !== "dialogue"){ narracao += seg.text.length; continue; }
+    if(narracao > maxNarracao) recentes = [];
+    narracao = 0;
+    let sp: string = seg.speaker;
+    if(sp === UNKNOWN){
+      if(recentes.length >= 2 && recentes[recentes.length-1] !== recentes[recentes.length-2]){
+        seg.speaker = sp = recentes[recentes.length-2];
+        seg.inferido = true;
+      } else continue;
+    }
+    if(!recentes.length || recentes[recentes.length-1] !== sp){
+      recentes.push(sp);
+      recentes = recentes.slice(-2);
+    }
+  }
+}
 export function parseText(text){
-  const out: Segment[] = [];
-  for(const par of text.split(/\n\s*\n|\n/)) parseParagraph(par, out);
-  return out;
+  const out: any[] = [];
+  for(const par of text.split(/\n\s*\n|\n/)){
+    parseParagraph(par, out);
+    if(out.length) out[out.length-1].fimPar = true;
+  }
+  resolverAlternancia(out);
+  for(const s of out) delete s.fimPar;
+  return out as Segment[];
 }
 export function charList(segments){
   const seen = new Set(), chars = [];
