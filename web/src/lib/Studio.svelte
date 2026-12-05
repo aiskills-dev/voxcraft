@@ -5,6 +5,7 @@
   import { NARRATOR, UNKNOWN } from './parser';
   import { buscarLink, servidorOn } from './servidor';
   import { listaVozes, paramsDoFalante } from './leitura';
+  import { importarArquivo } from './importar';
   import { onMount } from 'svelte';
 
   let { aoSalvar }: { aoSalvar: (l: Livro) => void } = $props();
@@ -13,6 +14,8 @@
   let texto = $state('');
   let link = $state('');
   let erro = $state('');
+  let aviso = $state('');
+  let lendo = $state(false);
   let online = $state(false);
   let livro = $state<Livro | null>(null);
   let capAberto = $state(0);
@@ -27,10 +30,18 @@
   });
 
   async function arquivo(e: Event) {
-    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
     if (!f) return;
-    texto = await f.text();
-    if (!titulo) titulo = f.name.replace(/\.[^.]+$/, '');
+    erro = ''; aviso = ''; lendo = true;
+    try {
+      const r = await importarArquivo(f);
+      texto = r.texto;
+      if (!titulo) titulo = r.titulo;
+      if (r.aviso) aviso = r.aviso;
+      else if (r.capitulos) aviso = `${r.capitulos} ${r.capitulos === 1 ? 'capítulo' : 'capítulos'} encontrados no arquivo.`;
+    } catch (x) { erro = (x as Error).message; }
+    finally { lendo = false; input.value = ''; }
   }
   async function trazerLink() {
     erro = '';
@@ -64,16 +75,16 @@
 <section class="studio" id="studio">
   <h2>Estúdio</h2>
   {#if etapa === 'texto'}
-    <p class="hint">Cole um texto, abra um .txt ou traga uma página pelo link (o link usa o servidor local).</p>
+    <p class="hint">Cole um texto, abra um .txt, .epub ou .pdf (lidos aqui no navegador, sem enviar o arquivo) ou traga uma página pelo link (o link usa o servidor local).</p>
     <input class="titulo" type="text" placeholder="título do livro" bind:value={titulo} />
     <textarea rows="10" placeholder="Capítulo 1&#10;&#10;— Quem está aí? — perguntou Lia." bind:value={texto}></textarea>
     <div class="linha">
-      <label class="arq">abrir .txt<input type="file" accept=".txt,text/plain" onchange={arquivo} /></label>
+      <label class="arq">{lendo ? "lendo…" : "abrir .txt, .epub ou .pdf"}<input type="file" accept=".txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf" disabled={lendo} onchange={arquivo} /></label>
       <input class="url" type="url" placeholder="https://… (precisa do servidor local)" bind:value={link} disabled={!online} />
       <button class="sec" onclick={trazerLink} disabled={!online || !link}>Trazer</button>
     </div>
     {#if !online}<p class="hint">Servidor local não encontrado: o link fica desligado. Rode python3 server/server.py para ligar.</p>{/if}
-    {#if erro}<p class="erro">{erro}</p>{/if}
+    {#if erro}<p class="erro">{erro}</p>{:else if aviso}<p class="hint">{aviso}</p>{/if}
     <div class="linha"><button onclick={revisar}>Separar falas</button></div>
   {:else if livro}
     <div class="topo-rev">
