@@ -409,6 +409,7 @@
     <div class="row">
       <button id="playBtn">Ouvir no navegador</button>
       <button class="sec" id="stopBtn">Parar</button>
+      <button id="neuralBtn" class="hidden">Ouvir com vozes neurais</button>
       <button id="mp3Btn" class="hidden">Gerar MP3 (vozes neurais)</button>
     </div>
     <div id="status"></div>
@@ -1093,6 +1094,47 @@ $("mp3Btn").onclick = async () => {
   }
 };
 
+/* ---------- Ouvir enquanto gera: vozes neurais trecho a trecho ---------- */
+let neuralRun = 0;
+function neuralPayload(sg){
+  return {segment: {text: sg.text, speaker: playbackSpeaker(sg),
+      drate: EMOCOES[sg.emocao || "neutra"].r, dpitch: EMOCOES[sg.emocao || "neutra"].p},
+    pronunciations: pronuncias,
+    voices: Object.fromEntries(Object.entries(voicesMap).map(([sp, v]) => [sp, {voice: v, ...paramsFor(sp)}]))};
+}
+function neuralFetch(sg){
+  return fetch("/api/segment", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(neuralPayload(sg))})
+    .then(async r => { if(!r.ok){ const d = await r.json().catch(() => ({})); throw new Error(d.error || ("erro " + r.status)); } return r.blob(); });
+}
+$("neuralBtn").onclick = async () => {
+  const run = ++neuralRun;
+  speechSynthesis.cancel(); amostraAtiva = false;
+  const AHEAD = 2;           // trechos sintetizados antes de tocar
+  const jobs = new Map();
+  const want = i => { if(i < segments.length && !jobs.has(i) && !segments[i].fx) jobs.set(i, neuralFetch(segments[i])); };
+  for(let k = 0; k < AHEAD; k++) want(k);
+  const player = $("player"); player.classList.remove("hidden");
+  try{
+    for(let i = 0; i < segments.length; i++){
+      if(run !== neuralRun) return;
+      want(i + AHEAD);
+      highlight(i); showSegment(i);
+      const sg = segments[i];
+      if(sg.fx){ await new Promise(res => playFx(sg.fx, res)); continue; }
+      status(`Gerando e tocando trecho ${i + 1} de ${segments.length}…`);
+      const blob = await jobs.get(i); jobs.delete(i);
+      if(run !== neuralRun) return;
+      player.src = URL.createObjectURL(blob);
+      player.volume = mix.vozes;
+      await new Promise(res => { player.onended = res; player.onerror = res; player.play().catch(res); });
+    }
+    status("Fim. Para baixar tudo em um arquivo, use Gerar MP3.");
+    highlight(-1);
+  }catch(e){ status("Falhou: " + e.message); }
+};
+$("stopBtn").addEventListener("click", () => { neuralRun++; $("player").pause(); });
+
 $("fetchBtn").onclick = async () => {
   const url = $("urlInput").value.trim();
   if(!url) return;
@@ -1408,6 +1450,7 @@ renderEstante();
         $("backendBadge").textContent = "backend ativo · vozes neurais";
         $("backendBadge").classList.add("on");
         $("mp3Btn").classList.remove("hidden");
+        $("neuralBtn").classList.remove("hidden");
         $("playHint").textContent = "Vozes neurais de PT-BR ativas. Use “Gerar MP3” para baixar o audiolivro.";
         try{
           const rv = await fetch("/api/voices?lang=pt-BR");
