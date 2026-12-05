@@ -33,3 +33,25 @@ def test_exemplo_do_projeto_roda():
     with open(os.path.join(here, "..", "..", "exemplo.txt"), encoding="utf-8") as f:
         segs = parse_text(f.read())
     assert len(segs) > 3
+
+
+def test_alternancia_resolve_fala_sem_atribuicao():
+    txt = ("— Você viu? — perguntou Ana.\n\n— Vi — disse Beto.\n\n"
+           "— E agora?\n\n— Agora a gente espera.\n\n— Tá.")
+    segs = [s for s in parse_text(txt) if s["kind"] == "dialogue"]
+    assert [s["speaker"] for s in segs] == ["Ana", "Beto", "Ana", "Beto", "Ana"]
+    assert segs[2].get("inferido") and not segs[0].get("inferido")
+
+
+def test_alternancia_nao_chuta_sem_dois_falantes():
+    segs = parse_text("— Quem está aí?\n\n— Ninguém.")
+    assert all(s["speaker"] == "???" for s in segs if s["kind"] == "dialogue")
+
+
+def test_alternancia_para_apos_cena_longa():
+    txt = ("— Oi — disse Ana.\n\n— Oi — disse Beto.\n\n"
+           "A noite passou devagar, e o vento bateu na janela do farol por horas, sem parar, \n"
+           "até que o dia nasceu cinzento sobre o mar e a ilha inteira pareceu acordar de um sono pesado, \n"
+           "cheio de sonhos ruins que ninguém quis contar a ninguém durante o café da manhã.\n\n— E então?")
+    ultima = [s for s in parse_text(txt) if s["kind"] == "dialogue"][-1]
+    assert ultima["speaker"] == "???"

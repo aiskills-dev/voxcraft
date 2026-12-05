@@ -18,4 +18,13 @@ describe('parser de falas', () => {
     const nomes = charList(parseText('— Oi — disse Ana.\n\n— Tchau — respondeu Beto.'));
     expect(nomes).toEqual(['Ana', 'Beto']);
   });
+  it('resolve fala sem atribuicao pela alternancia', () => {
+    const segs = parseText('— Você viu? — perguntou Ana.\n\n— Vi — disse Beto.\n\n— E agora?\n\n— Agora a gente espera.\n\n— Tá.');
+    const f = segs.filter((s) => s.kind === 'dialogue').map((s) => s.speaker);
+    expect(f).toEqual(['Ana', 'Beto', 'Ana', 'Beto', 'Ana']);
+  });
+  it('nao chuta com um falante so', () => {
+    const f = parseText('— Quem está aí?\n\n— Ninguém.').filter((s) => s.kind === 'dialogue');
+    expect(f.every((s) => s.speaker === '???')).toBe(true);
+  });
 });
