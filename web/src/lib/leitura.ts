@@ -2,6 +2,8 @@
 import { hash } from './cores';
 import { NARRATOR } from './parser';
 import type { Segment } from './parser';
+import { aplicarPron, EMOCOES } from './livro';
+import type { Config } from './livro';
 
 export const temFala = () => typeof speechSynthesis !== 'undefined';
 
@@ -20,14 +22,22 @@ export function paramsDoFalante(nome: string) {
   };
 }
 
-export function falar(seg: Segment, aoPalavra: (charIndex: number) => void, aoFim: () => void) {
+export function listaVozes(): SpeechSynthesisVoice[] {
+  return typeof speechSynthesis === 'undefined' ? [] : vozesPt();
+}
+
+export function falar(seg: Segment & { emocao?: string }, cfg: Config, aoPalavra: (charIndex: number) => void, aoFim: () => void) {
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(seg.text);
+  const u = new SpeechSynthesisUtterance(aplicarPron(seg.text, cfg.pron));
   const p = paramsDoFalante(seg.speaker);
-  if (p.voz) u.voice = p.voz;
-  u.lang = p.voz?.lang ?? 'pt-BR';
-  u.pitch = p.pitch;
-  u.rate = p.rate;
+  const mia = cfg.vozes[seg.speaker];
+  const emo = EMOCOES.find((e) => e.id === seg.emocao) ?? EMOCOES[0];
+  const voz = (mia?.voz && speechSynthesis.getVoices().find((v) => v.name === mia.voz)) || p.voz;
+  if (voz) u.voice = voz;
+  u.lang = voz?.lang ?? 'pt-BR';
+  u.pitch = Math.max(0, Math.min(2, (mia ? mia.pitch : p.pitch) + emo.pitch));
+  u.rate = Math.max(0.5, Math.min(2, ((mia ? mia.rate : p.rate) + emo.rate) * cfg.velocidade));
+  u.volume = cfg.volVoz;
   u.onboundary = (e) => { if (typeof e.charIndex === 'number') aoPalavra(e.charIndex); };
   u.onend = aoFim;
   u.onerror = aoFim;
