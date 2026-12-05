@@ -412,6 +412,7 @@
       <button id="neuralBtn" class="hidden">Ouvir com vozes neurais</button>
       <button id="mp3Btn" class="hidden">Gerar MP3 (vozes neurais)</button>
     </div>
+    <div class="hint hidden" id="voiceWarn"></div>
     <div id="status"></div>
     <audio id="player" controls class="hidden"></audio>
     <div id="mixCard" class="tool-row" style="display:block">
@@ -632,6 +633,7 @@ function bolha(name){
 
 function loadSysVoices(){
   sysVoices = speechSynthesis ? speechSynthesis.getVoices() : [];
+  try{ avisoVozes(); }catch(e){}
 }
 if("speechSynthesis" in window){
   loadSysVoices();
@@ -639,7 +641,28 @@ if("speechSynthesis" in window){
 }
 
 // Heuristica simples de genero para distribuir vozes: nome terminado em "a".
-function guessFem(name){ return /a$/i.test(name.trim().split(/\s+/)[0]); }
+const FEM_SEM_A = new Set(["beatriz","isabel","raquel","ingrid","carmen","liz","miriam","rachel","ruth","esther","abigail","elizabeth","jennifer","lais","iris","alice","alyce","eloise","denise","rose","grace","lucy","mary","emily","ellie","kate","claire","sarah","anne","ann","sophie","nicole","michelle","rebecca","rafaelle","dayane"]);
+const MASC_COM_A = new Set(["luca","lucca","joshua","noah","jonas","elias","tomas","nicolas","matias","mattias","andrea","gianluca","kaua","davi","dante","costa","silva","jota","bira","juca","zeca","tuca","cacá","caca"]);
+function guessFem(name){
+  const n = name.trim().split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if(FEM_SEM_A.has(n)) return true;
+  if(MASC_COM_A.has(n)) return false;
+  if(/(ana|ina|ela|ila|ula|ssa|lia|nia|ria|sia|tia|via|zia|ia|a)$/.test(n)) return !/(ista|ota|ma|nda)$/.test(n) || /^(emma|ramona|amanda|wanda|yolanda|fernanda|miranda|norma|selma|irma|alma)$/.test(n);
+  return false;
+}
+// Aviso quando o navegador tem poucas vozes no idioma: sem servidor, personagens repetem a voz.
+function avisoVozes(){
+  const el = $("voiceWarn");
+  if(!el) return;
+  if(backendOK){ el.classList.add("hidden"); return; }
+  const pref = currentLang.slice(0, 2).toLowerCase();
+  const n = sysVoices.filter(v => (v.lang || "").toLowerCase().startsWith(pref)).length;
+  let msg = "";
+  if(n === 0) msg = "Seu navegador não tem nenhuma voz em " + (LANG_LABEL[currentLang] || currentLang) + ". Vai ler com outra voz do sistema. Instale uma voz nas configurações do sistema ou use o servidor local para vozes neurais.";
+  else if(n === 1) msg = "Só há 1 voz em " + (LANG_LABEL[currentLang] || currentLang) + " neste navegador. As personagens vão se diferenciar só por tom e ritmo. Para vozes realmente diferentes, instale mais vozes no sistema ou use o servidor local.";
+  el.textContent = msg;
+  el.classList.toggle("hidden", !msg);
+}
 
 function autoAssign(chars){
   if(backendOK){
@@ -821,6 +844,7 @@ function voiceOptions(current){
 }
 
 function renderChars(){
+  avisoVozes();
   const box = $("chars");
   box.innerHTML = "";
   for(const sp of speakersInOrder()){
