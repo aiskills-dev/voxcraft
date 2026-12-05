@@ -9,6 +9,9 @@
   --hl: rgba(168,64,42,.16);
   --serif: "Newsreader", Georgia, "Times New Roman", serif;
   --mono: "Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* escala de espaco (4px), raio, tamanhos e largura util */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 40px;
+  --raio: 2px; --t-peq: 13px; --largura: 1180px;
 }
 :root.noite {
   --bg: #1a1714; --panel: #221e1a; --panel2: #2b2620; --line: #3d362c;

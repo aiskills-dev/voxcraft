@@ -7,6 +7,11 @@
   import type { Livro } from './livro';
   import { tocarAmbiente, pararAmbiente, volumeAmbiente } from './ambiente';
   import { gerarMp3, servidorOn } from './servidor';
+  import Botao from './ui/Botao.svelte';
+  import Chip from './ui/Chip.svelte';
+  import Cartao from './ui/Cartao.svelte';
+  import Controle from './ui/Controle.svelte';
+  import BarraFixa from './ui/BarraFixa.svelte';
 
   let { livro, aoMudar }: { livro: Livro; aoMudar: (l: Livro) => void } = $props();
   const elenco = elencoDe(livro).filter((n) => n !== '???');
@@ -20,11 +25,14 @@
   let vel = $state(livro.config.velocidade);
   let online = $state(false);
   let mp3 = $state('');
+  let aba = $state<'texto' | 'capitulos' | 'mix'>('texto');
   onMount(async () => (online = await servidorOn()));
+
+  // Mantem a linha que esta tocando visivel no centro da coluna de texto.
+  $effect(() => { i; cap; document.querySelector('.linha.atual')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 
   const trechos = $derived(livro.capitulos[cap].trechos);
   const seg = $derived(trechos[Math.min(i, trechos.length - 1)]);
-  const proximo = $derived(trechos[i + 1]);
   const pct = $derived(Math.round((posicaoGlobal({ ...livro, progresso: { cap, seg: i } }) / totalTrechos(livro)) * 100));
   const cfg = $derived({ ...livro.config, ambiente: amb, volVoz, velocidade: vel });
 
@@ -82,88 +90,123 @@
   onDestroy(() => { parar(); pararAmbiente(); });
 </script>
 
-<article class="livro">
-  <div class="pagina esq">
-    <div class="capa" style:background={corDaCapa(livro.titulo)}>
-      <div class="titulo">{livro.titulo}</div>
-      <div class="sub">audiolivro gerado com voxcraft</div>
-    </div>
-    <div class="elenco">
-      {#each elenco as nome}<span class="chip" style:background={corDoFalante(nome)}>{nome}</span>{/each}
-    </div>
+<div class="player">
+  <div class="abas" role="tablist">
+    {#each [['texto', 'Texto'], ['capitulos', 'Capítulos'], ['mix', 'Elenco e mix']] as [id, nome]}
+      <Chip ativo={aba === id} aoClicar={() => (aba = id as typeof aba)}>{nome}</Chip>
+    {/each}
   </div>
-  <div class="pagina dir">
-    <div class="fala">
-      <span class="chip" style:background={corDoFalante(seg.speaker)}>{seg.speaker}</span>
-      <p>
-        {#each palavras as p}{#if p.esp}{p.t}{:else}<span class="w" class:lendo={p.off === atual}>{p.t}</span>{/if}{/each}
-      </p>
-    </div>
-    {#if proximo}
-      <div class="fala prox"><span class="chip" style:background={corDoFalante(proximo.speaker)}>{proximo.speaker}</span><p>{proximo.text}</p></div>
-    {/if}
-    <div class="nav">
-      <button class="sec" disabled={cap === 0 && i === 0} onclick={() => ir(i - 1)}>Página anterior</button>
-      <button onclick={alternar} disabled={!temFala()}>{tocando ? 'Parar' : 'Ouvir'}</button>
-      <button class="sec" disabled={cap === livro.capitulos.length - 1 && i >= trechos.length - 1} onclick={() => ir(i + 1)}>Próxima página</button>
-    </div>
-    <div class="prog"><span style:width="{pct}%"></span></div>
-    <p class="pg">{livro.capitulos[cap].titulo} · trecho {i + 1} de {trechos.length} · {pct}% do livro</p>
-  </div>
-</article>
 
-<section class="mesa">
-  <div class="faixa">
-    <h3>Capítulos</h3>
-    <div class="caps">
-      {#each livro.capitulos as c, k}<button class="tag" class:on={k === cap} onclick={() => irCap(k)}>{c.titulo}</button>{/each}
-    </div>
+  <div class="colunas">
+    <aside class="col sumario" class:ver={aba === 'capitulos'} aria-label="Capítulos">
+      <h3>Capítulos</h3>
+      <ol>
+        {#each livro.capitulos as c, k}
+          <li><button class="cap" class:on={k === cap} onclick={() => irCap(k)}>
+            <span class="n">{k + 1}</span><span class="t">{c.titulo}</span><span class="q">{c.trechos.length}</span>
+          </button></li>
+        {/each}
+      </ol>
+    </aside>
+
+    <article class="col texto" class:ver={aba === 'texto'} aria-label="Texto do capítulo">
+      <p class="agora">{livro.titulo}</p>
+      <h2>{livro.capitulos[cap].titulo}</h2>
+      {#each trechos as t, n}
+        <button class="linha" class:atual={n === i} class:narr={t.speaker === 'Narrador'} onclick={() => { parou(); tocarAmbiente(amb); tocar(cap, n); }}>
+          {#if t.speaker !== 'Narrador'}<span class="quem" style:color={corDoFalante(t.speaker)}>{t.speaker}</span>{/if}
+          {#if n === i}
+            <span class="fala">{#each palavras as p}{#if p.esp}{p.t}{:else}<span class="w" class:lendo={p.off === atual}>{p.t}</span>{/if}{/each}</span>
+          {:else}
+            <span class="fala">{t.text}</span>
+          {/if}
+        </button>
+      {/each}
+    </article>
+
+    <aside class="col lateral" class:ver={aba === 'mix'} aria-label="Personagem e mix">
+      <Cartao titulo="Falando agora">
+        <div class="quem-agora">
+          <span class="bolha" style:background={corDoFalante(seg.speaker)}>{seg.speaker.slice(0, 1)}</span>
+          <div><b>{seg.speaker}</b><span class="hint">{seg.speaker === 'Narrador' ? 'narração' : 'personagem'}{seg.emocao && seg.emocao !== 'neutra' ? ' · ' + seg.emocao : ''}</span></div>
+        </div>
+      </Cartao>
+      <Cartao titulo="Elenco">
+        <div class="elenco">{#each elenco as nome}<Chip cor={corDoFalante(nome)}>{nome}</Chip>{/each}</div>
+      </Cartao>
+      <Cartao titulo="Seu mix">
+        <label class="amb">ambiente
+          <select value={amb.tipo} onchange={(e) => mudarAmb(e.currentTarget.value)}>
+            <option value="nenhum">nenhum</option><option value="chuva">chuva</option><option value="vento">vento</option><option value="fogueira">fogueira</option>
+          </select></label>
+        <Controle rotulo="ambiente" bind:valor={amb.vol} aoMudar={() => { volumeAmbiente(amb.vol); guardar(); }} />
+        <Controle rotulo="voz" bind:valor={volVoz} min={0.2} aoMudar={guardar} />
+        <div class="mp3">
+          <Botao tipo="sec" pequeno desativado={!online} aoClicar={baixar}>Baixar MP3</Botao>
+          <span class="hint">{online ? mp3 : 'servidor local desligado'}</span>
+        </div>
+        <p class="hint">O ambiente é gerado no navegador; no MP3 entram vozes, ritmo e emoção.</p>
+      </Cartao>
+    </aside>
   </div>
-  <div class="faixa">
-    <h3>Mix</h3>
-    <label>ambiente
-      <select value={amb.tipo} onchange={(e) => mudarAmb(e.currentTarget.value)}>
-        <option value="nenhum">nenhum</option><option value="chuva">chuva</option><option value="vento">vento</option><option value="fogueira">fogueira</option>
+
+  <BarraFixa>
+    <Botao tipo="sec" pequeno desativado={cap === 0 && i === 0} aoClicar={() => ir(i - 1)}>Anterior</Botao>
+    <Botao aoClicar={alternar} desativado={!temFala()}>{tocando ? 'Parar' : 'Ouvir'}</Botao>
+    <Botao tipo="sec" pequeno desativado={cap === livro.capitulos.length - 1 && i >= trechos.length - 1} aoClicar={() => ir(i + 1)}>Próxima</Botao>
+    <div class="prog" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do livro"><span style:width="{pct}%"></span></div>
+    <span class="info">Cap. {cap + 1} · trecho {i + 1}/{trechos.length} · {pct}%</span>
+    <label class="vel">vel.
+      <select value={vel} onchange={(e) => { vel = Number(e.currentTarget.value); guardar(); }}>
+        {#each [0.75, 1, 1.25, 1.5] as v}<option value={v}>{v}x</option>{/each}
       </select></label>
-    <label>volume do ambiente <input type="range" min="0" max="1" step="0.05" bind:value={amb.vol} oninput={() => { volumeAmbiente(amb.vol); }} onchange={guardar} /></label>
-    <label>volume da voz <input type="range" min="0.2" max="1" step="0.05" bind:value={volVoz} onchange={guardar} /></label>
-    <label>velocidade <input type="range" min="0.7" max="1.5" step="0.05" bind:value={vel} onchange={guardar} /> <span>{vel.toFixed(2)}x</span></label>
-    <div class="mp3">
-      <button class="sec" onclick={baixar} disabled={!online}>Baixar MP3 (servidor local)</button>
-      <span class="hint">{online ? mp3 : 'servidor local desligado'}</span>
-    </div>
-    <p class="hint">O ambiente é gerado no navegador. No MP3 só entram vozes e ritmo; o ambiente fica de fora.</p>
-  </div>
-</section>
+  </BarraFixa>
+</div>
 
 <style>
-  .livro { display: flex; max-width: 780px; margin: 24px auto 34px; box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px rgba(31,27,22,.5); border-radius: 3px; }
-  .pagina { flex: 1; min-height: 340px; padding: 26px 24px; background: #f8f2e3; color: #2e2a22; }
-  .esq { display: flex; flex-direction: column; gap: 14px; border-right: 1px solid #e0d4b8; background: linear-gradient(105deg, #efe6cf, #f8f2e3 60%); }
-  .dir { box-shadow: inset 12px 0 18px -14px rgba(0,0,0,.35); }
-  .capa { border-radius: 2px; padding: 22px 16px; min-height: 150px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; position: relative; }
-  .capa::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(255,255,255,.35); pointer-events: none; }
-  .titulo { font: 600 21px/1.25 var(--serif); }
-  .sub { font: 400 10.5px var(--mono); letter-spacing: .04em; opacity: .85; }
-  .elenco { display: flex; flex-wrap: wrap; gap: 6px; }
-  .fala p { font-size: 16.5px; line-height: 1.75; margin: 8px 0 0; text-align: justify; }
-  .prox { opacity: .45; margin-top: 18px; }
-  .w { border-radius: 3px; padding: 0 1px; transition: background .12s; }
-  .w.lendo { background: rgba(168,64,42,.22); color: #5a1d10; }
-  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
-  .nav button { padding: 5px 12px; font-size: 12px; }
-  .nav button.sec { color: #6b6149; border-color: #cfc3a4; }
-  @media (max-width: 640px) { .livro { flex-direction: column; } }
-  .prog { height: 3px; background: #dccfae; margin-top: 14px; } .prog span { display: block; height: 100%; background: var(--accent); }
-  .pg { font: 400 11px var(--mono); color: #6b6149; margin: 6px 0 0; }
-  .mesa { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 780px; margin: 0 auto 30px; }
-  h3 { font: 600 13px var(--mono); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
-  .caps { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tag { background: transparent; color: var(--dim); border: 1px solid var(--line); padding: 2px 10px; font: 400 12px var(--mono); }
-  .tag.on { color: var(--accent); border-color: var(--accent); background: transparent; }
-  .faixa label { display: flex; gap: 10px; align-items: center; font: 400 12.5px var(--mono); color: var(--dim); margin: 8px 0; }
-  .faixa input[type=range] { flex: 1; accent-color: var(--accent); }
-  .faixa select { padding: 4px 6px; }
-  .mp3 { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
-  @media (max-width: 700px) { .mesa { grid-template-columns: 1fr; } }
+  .player { margin: var(--e-4) 0 var(--e-5); }
+  .abas { display: none; gap: var(--e-2); margin-bottom: var(--e-3); }
+  .colunas { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: var(--e-5); align-items: start; padding-bottom: var(--e-5); }
+  .col h3 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 var(--e-3); }
+  .sumario { position: sticky; top: var(--e-4); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-1); }
+  .cap { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr auto; gap: var(--e-2); width: 100%; padding: var(--e-2); border-left: 2px solid var(--line); cursor: pointer; font: 400 14px/1.3 var(--serif); color: var(--txt); }
+  .cap:hover { background: var(--panel2); }
+  .cap.on { border-left-color: var(--accent); background: var(--panel); font-weight: 600; }
+  .cap:focus-visible { outline: 2px solid var(--accent); }
+  .cap .n, .cap .q { font: 400 11px var(--mono); color: var(--dim); }
+  .texto { background: var(--panel); border: 1px solid var(--line); padding: var(--e-5) var(--e-6); min-height: 420px; }
+  .agora { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin: 0; }
+  h2 { font-size: 28px; margin: var(--e-1) 0 var(--e-4); }
+  .linha { all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--e-2) var(--e-3); margin: 0 calc(var(--e-3) * -1); width: calc(100% + var(--e-3) * 2); border-left: 3px solid transparent; cursor: pointer; border-radius: var(--raio); }
+  .linha:hover { background: var(--panel2); }
+  .linha:focus-visible { outline: 2px solid var(--accent); }
+  .linha.atual { background: var(--hl); border-left-color: var(--accent); }
+  .quem { display: block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 2px; }
+  .fala { font: 400 18px/1.7 var(--serif); }
+  .narr .fala { font-style: italic; color: var(--dim); }
+  .narr.atual .fala { color: var(--txt); }
+  .w { border-radius: 3px; padding: 0 1px; }
+  .w.lendo { background: var(--accent); color: #fff; }
+  .lateral { display: grid; gap: var(--e-4); }
+  .quem-agora { display: flex; gap: var(--e-3); align-items: center; }
+  .quem-agora b { display: block; font: 600 17px var(--serif); }
+  .bolha { width: 38px; height: 38px; border-radius: 50%; color: #fff; display: grid; place-items: center; font: 600 17px var(--serif); text-transform: uppercase; }
+  .elenco { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+  .amb { display: flex; justify-content: space-between; align-items: center; font: 400 12.5px var(--mono); color: var(--dim); }
+  select { padding: 4px 6px; }
+  .mp3 { display: flex; gap: var(--e-3); align-items: center; margin-top: var(--e-3); }
+  .prog { flex: 1; height: 4px; background: var(--line); min-width: 60px; } .prog span { display: block; height: 100%; background: var(--accent); }
+  .info { font: 400 12px var(--mono); color: var(--dim); white-space: nowrap; }
+  .vel { font: 400 12px var(--mono); color: var(--dim); display: flex; gap: var(--e-2); align-items: center; }
+  @media (max-width: 960px) {
+    .abas { display: flex; }
+    .colunas { grid-template-columns: 1fr; }
+    .col { display: none; } .col.ver { display: block; }
+    .lateral.ver { display: grid; }
+    .sumario { position: static; }
+    .texto { padding: var(--e-4); }
+    .info { display: none; }
+    .prog { order: 10; flex-basis: 100%; }
+  }
 </style>
