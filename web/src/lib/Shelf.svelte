@@ -1,7 +1,10 @@
 <script lang="ts">
   import { corDaCapa } from './cores';
   import type { Amostra } from './amostras';
-  let { amostras, aoAbrir }: { amostras: Amostra[]; aoAbrir: (a: Amostra) => void } = $props();
+  import type { Livro } from './livro';
+  import { totalTrechos, posicaoGlobal } from './livro';
+  let { amostras, aoAbrir, meus = [], aoRetomar, aoApagar }: { amostras: Amostra[]; aoAbrir: (a: Amostra) => void; meus?: Livro[]; aoRetomar: (l: Livro) => void; aoApagar: (l: Livro) => void } = $props();
+  const pct = (l: Livro) => Math.round((posicaoGlobal(l) / Math.max(1, totalTrechos(l))) * 100);
   let busca = $state('');
   let tag = $state('todas');
   const tags = $derived(['todas', ...new Set(amostras.map((a) => a.tag))]);
@@ -10,6 +13,21 @@
 </script>
 
 <section class="estante">
+  {#if meus.length}
+    <h2>Minha estante</h2>
+    <div class="grade">
+      {#each meus as l (l.id)}
+        <div class="amostra">
+          <button class="abre" onclick={() => aoRetomar(l)}>
+            <span class="capa" style:background={corDaCapa(l.titulo)}>{l.titulo}</span>
+            <span class="t">{l.titulo}</span>
+            <span class="meta">{l.capitulos.length} cap. · {pct(l)}% ouvido · continuar</span>
+          </button>
+          <button class="rm" onclick={() => aoApagar(l)}>apagar</button>
+        </div>
+      {/each}
+    </div>
+  {/if}
   <h2>Amostras</h2>
   <input type="text" placeholder="buscar por título" bind:value={busca} />
   <div class="tags">
@@ -39,6 +57,9 @@
   .tag { background: transparent; color: var(--dim); border: 1px solid var(--line); padding: 2px 10px; font: 400 12px var(--mono); }
   .tag.on { color: var(--accent); border-color: var(--accent); background: transparent; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; align-items: start; margin-bottom: 12px; }
+  .rm { background: transparent; color: var(--dim); border: 0; padding: 2px 0; font: 400 11px var(--mono); text-decoration: underline; }
+  .abre { background: transparent; color: var(--txt); border: 0; padding: 0; text-align: left; display: block; width: 100%; }
+  .abre:hover:not(:disabled) { background: transparent; color: var(--accent); }
   .amostra { background: transparent; color: var(--txt); border: 0; padding: 0; text-align: left; display: block; }
   .amostra:hover:not(:disabled) { background: transparent; color: var(--accent); }
   .capa { display: flex; align-items: flex-end; height: 132px; padding: 12px; color: #fff; border-radius: 2px;
