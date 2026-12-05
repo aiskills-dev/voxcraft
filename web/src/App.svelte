@@ -3,21 +3,30 @@
   import { aplicarTema, temaSalvo } from './lib/tema';
   import { AMOSTRAS } from './lib/amostras';
   import type { Amostra } from './lib/amostras';
+  import { novoLivro } from './lib/livro';
+  import type { Livro } from './lib/livro';
+  import { listarLivros, salvarLivro, apagarLivro } from './lib/db';
   import Hero from './lib/Hero.svelte';
   import Shelf from './lib/Shelf.svelte';
   import Player from './lib/Player.svelte';
+  import Studio from './lib/Studio.svelte';
 
   let tema = $state<'papel' | 'noite'>('papel');
-  let aberta = $state<{ titulo: string; texto: string } | null>(null);
+  let aberto = $state<Livro | null>(null);
+  let meus = $state<Livro[]>([]);
 
-  onMount(() => { tema = temaSalvo(); aplicarTema(tema); });
+  const recarregar = async () => { try { meus = await listarLivros(); } catch { meus = []; } };
+  onMount(() => { tema = temaSalvo(); aplicarTema(tema); recarregar(); });
   const alternar = () => { tema = tema === 'papel' ? 'noite' : 'papel'; aplicarTema(tema); };
+  const rolar = () => queueMicrotask(() => document.getElementById('leitor')?.scrollIntoView({ behavior: 'smooth' }));
 
   async function abrir(a: Amostra) {
     const texto = a.texto ?? (await (await fetch('./' + a.fonte)).text());
-    aberta = { titulo: a.titulo, texto };
-    queueMicrotask(() => document.getElementById('leitor')?.scrollIntoView({ behavior: 'smooth' }));
+    aberto = novoLivro(a.titulo, texto);
+    rolar();
   }
+  async function guardarNovo(l: Livro) { await salvarLivro(l); await recarregar(); aberto = l; rolar(); }
+  async function apagar(l: Livro) { await apagarLivro(l.id); if (aberto?.id === l.id) aberto = null; await recarregar(); }
 </script>
 
 <header class="topo">
@@ -31,11 +40,12 @@
 <main>
   <Hero aoOuvir={() => abrir(AMOSTRAS[0])} />
   <section id="leitor">
-    {#if aberta}
-      {#key aberta.titulo}<Player titulo={aberta.titulo} texto={aberta.texto} />{/key}
+    {#if aberto}
+      {#key aberto.id}<Player livro={aberto} aoMudar={(l) => salvarLivro(l).then(recarregar)} />{/key}
     {/if}
   </section>
-  <Shelf amostras={AMOSTRAS} aoAbrir={abrir} />
+  <Shelf amostras={AMOSTRAS} aoAbrir={abrir} {meus} aoRetomar={(l) => { aberto = l; rolar(); }} aoApagar={apagar} />
+  <Studio aoSalvar={guardarNovo} />
 </main>
 
 <footer>voxcraft · licença MIT · fontes Newsreader e IBM Plex Mono (OFL) · sem vínculo com empresa alguma</footer>
