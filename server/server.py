@@ -155,6 +155,47 @@ def api_fetch():
     return jsonify({"text": text[:400_000]})
 
 
+@app.post("/api/segment")
+def api_segment():
+    """Sintetiza UM trecho e devolve o MP3. Usado para ouvir enquanto gera."""
+    data = request.json or {}
+    seg = data.get("segment") or {}
+    voices = data.get("voices", {})
+    text = (seg.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "trecho vazio"}), 400
+    text = text[:3000]
+    if not _edge_available():
+        return jsonify({"error": "edge-tts nao instalado (pip install edge-tts)"}), 500
+    for word, say in (data.get("pronunciations") or {}).items():
+        text = re.sub(r"\b" + re.escape(word) + r"\b", say, text, flags=re.IGNORECASE)
+    v = voices.get(seg.get("speaker"), voices.get("Narrador", "pt-BR-FranciscaNeural"))
+    if isinstance(v, dict):
+        voice = v.get("voice", "pt-BR-FranciscaNeural")
+        rate, pitch = int(v.get("rate", 0) or 0), int(v.get("pitch", 0) or 0)
+    else:
+        voice, rate, pitch = v, 0, 0
+    rate = max(-40, min(40, rate + int(seg.get("drate", 0) or 0)))
+    pitch = max(-30, min(30, pitch + int(seg.get("dpitch", 0) or 0)))
+    tmp = tempfile.mkdtemp(prefix="voxcraft-seg-")
+    out = f"{tmp}/seg.mp3"
+    cmd = _edge_cmd() + ["--voice", voice]
+    if rate:
+        cmd += [f"--rate={'+' if rate > 0 else ''}{rate}%"]
+    if pitch:
+        cmd += [f"--pitch={'+' if pitch > 0 else ''}{pitch}Hz"]
+    cmd += ["--text", text, "--write-media", out]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if r.returncode != 0:
+            return jsonify({"error": f"edge-tts falhou: {r.stderr[-300:]}"}), 502
+        with open(out, "rb") as f:
+            body = f.read()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return app.response_class(body, mimetype="audio/mpeg")
+
+
 @app.post("/api/audiobook")
 def api_audiobook():
     data = request.json or {}
@@ -245,3 +286,4 @@ def api_audiobook():
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8000, threaded=True)
+
