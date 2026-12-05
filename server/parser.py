@@ -73,7 +73,9 @@ def _emit(out: list, speaker: str, text: str, kind: str) -> None:
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         return
-    if out and out[-1]["speaker"] == speaker and out[-1]["kind"] == kind:
+    # Falas "???" de paragrafos diferentes ficam separadas: cada uma pode ser de uma pessoa.
+    quebra = speaker == UNKNOWN and out and out[-1].get("_fim_par")
+    if out and not quebra and out[-1]["speaker"] == speaker and out[-1]["kind"] == kind:
         prev = out[-1]["text"]
         sep = " " if prev.endswith((".", "!", "?", "\u2026")) else ". "
         out[-1]["text"] += sep + text
@@ -155,11 +157,46 @@ def _parse_paragraph(par: str, out: list) -> None:
         _emit(out, NARRATOR, tail, "narration")
 
 
+def _resolver_alternancia(segs: list, max_narracao: int = 200) -> None:
+    """Resolve falas sem atribuicao pela alternancia de uma conversa a dois.
+
+    Se a fala "???" vem logo depois da fala de A e, antes disso, B falou com A,
+    entao quem responde e B. So vale quando as duas falas anteriores sao de
+    pessoas diferentes e com no maximo `max_narracao` caracteres de narracao entre
+    elas. Marca o trecho com "inferido": True para a interface poder destacar.
+    """
+    recentes: list = []   # ultimos falantes nomeados, mais recente por ultimo
+    narracao = 0
+    for seg in segs:
+        if seg["kind"] != "dialogue":
+            narracao += len(seg["text"])
+            continue
+        if narracao > max_narracao:
+            recentes = []
+        narracao = 0
+        sp = seg["speaker"]
+        if sp == UNKNOWN:
+            if len(recentes) >= 2 and recentes[-1] != recentes[-2]:
+                seg["speaker"] = recentes[-2]
+                seg["inferido"] = True
+                sp = seg["speaker"]
+            else:
+                continue
+        if not recentes or recentes[-1] != sp:
+            recentes.append(sp)
+            recentes = recentes[-2:]
+
+
 def parse_text(text: str) -> list:
     """Divide o texto em segmentos de narracao e fala com o falante."""
     out: list = []
     for par in re.split(r"\n\s*\n|\n", text):
         _parse_paragraph(par, out)
+        if out:
+            out[-1]["_fim_par"] = True
+    _resolver_alternancia(out)
+    for seg in out:
+        seg.pop("_fim_par", None)
     return out
 
 
