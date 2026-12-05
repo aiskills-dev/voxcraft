@@ -41,12 +41,13 @@
         <span class="capa" style:background={corDaCapa(a.titulo)}>{a.titulo}</span>
         <span class="t">{a.titulo}</span>
         <span class="meta">{a.tag} · {a.meta}</span>
+        {#if a.credito}<span class="credito">{a.credito}</span>{/if}
       </button>
     {:else}
       <p class="hint">Nada por aqui com esse filtro.</p>
     {/each}
   </div>
-  <p class="hint">Textos originais do projeto. Os livros ficam guardados só neste navegador.</p>
+  <p class="hint">Textos originais do projeto e contos em domínio público (créditos em cada capa). Os livros ficam guardados só neste navegador.</p>
 </section>
 
 <style>
@@ -65,5 +66,6 @@
   .capa { display: flex; align-items: flex-end; height: 132px; padding: 12px; color: #fff; border-radius: 2px;
     font: 600 16px/1.2 var(--serif); position: relative; box-shadow: inset 0 0 0 6px transparent; outline: 1px solid rgba(255,255,255,.3); outline-offset: -6px; }
   .t { display: block; font: 600 16px var(--serif); padding-top: 8px; }
+  .credito { display: block; font: 400 10.5px var(--mono); color: var(--dim); opacity: .85; padding-top: 2px; }
   .meta { display: block; font: 400 11.5px var(--mono); color: var(--dim); }
 </style>
