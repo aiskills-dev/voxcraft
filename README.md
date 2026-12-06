@@ -1,10 +1,10 @@
 # voxcraft
 
-Leitor de roteiros em voz alta. Você cola um capítulo, o programa separa narrador e personagens, você corrige quem diz cada linha, e cada personagem é lido com uma voz diferente.
+Motor e leitor neural multi-voz com IA para roteiros, diálogos e audiolivros — parte do laboratório [**CraftLab AI**](https://github.com/craftlab-ai). Separa narrador e personagens automaticamente, permite revisar quem fala cada linha e sintetiza o áudio com uma voz neural diferente por personagem.
 
 ![tela do voxcraft](screenshot.png)
 
-Site: https://aiskills-dev.github.io/voxcraft/
+Site: https://craftlab-ai.github.io/voxcraft/ · Guia para agentes: [`SKILL.md`](SKILL.md)
 
 ## Para que serve
 
